@@ -194,17 +194,25 @@ export function EntryScreen({
                 key={game.id}
                 type="button"
                 onClick={() => onStartSolo(game.id)}
-                className="group flex w-full items-center justify-between gap-4 rounded-lg border border-white/12 border-l-4 border-l-[#f97316] bg-[#161714] px-4 py-3.5 text-left transition-colors hover:border-white/25 hover:bg-[#1b1c18] cursor-pointer"
+                style={{ borderLeftColor: game.accentColor }}
+                className="group flex w-full items-center justify-between gap-4 rounded-lg border border-white/12 border-l-4 bg-[#161714] px-4 py-3.5 text-left transition-colors hover:border-white/25 hover:bg-[#1b1c18] cursor-pointer"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="font-display text-lg text-[#ebe5d8] group-hover:text-[#fb923c] transition-colors">
+                  <p className="font-display text-lg text-[#ebe5d8] group-hover:text-white transition-colors">
                     {game.name}
                   </p>
                   <p className="mt-0.5 text-xs leading-relaxed text-[#9c9689]">
                     {game.tagline}
                   </p>
                 </div>
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#f97316]/40 bg-[#f97316]/15 text-[#fb923c] group-hover:bg-[#f97316] group-hover:text-[#111210] transition-colors">
+                <span
+                  style={{
+                    borderColor: `${game.accentColor}66`,
+                    backgroundColor: `${game.accentColor}26`,
+                    color: game.accentColor,
+                  }}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border transition-transform group-hover:scale-105"
+                >
                   <ArrowRight className="h-4 w-4" />
                 </span>
               </button>

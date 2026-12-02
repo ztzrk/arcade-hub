@@ -19,6 +19,12 @@ const KarasunoHarukoBoard = lazy(() =>
   }))
 );
 
+const Koneksi4x4Board = lazy(() =>
+  import("./koneksi-4x4/Koneksi4x4Board").then((m) => ({
+    default: m.Koneksi4x4Board,
+  }))
+);
+
 export const REGISTERED_SOLO_GAMES: RegisteredSoloGame[] = [
   {
     id: "karasuno-haruko",
@@ -28,6 +34,15 @@ export const REGISTERED_SOLO_GAMES: RegisteredSoloGame[] = [
     badge: "SOLO • TANPA ROOM",
     accentColor: "#f97316",
     Component: KarasunoHarukoBoard,
+  },
+  {
+    id: "koneksi-4x4",
+    name: "Koneksi 4x4",
+    tagline:
+      "Kelompokkan 16 kata bahasa Inggris ke dalam 4 kategori dengan 4 nyawa — Daily Challenge & arsip 830 puzzle.",
+    badge: "SOLO • DAILY PUZZLE",
+    accentColor: "#d4a24c",
+    Component: Koneksi4x4Board,
   },
 ];
 
