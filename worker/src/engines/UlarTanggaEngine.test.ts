@@ -298,4 +298,17 @@ describe("UlarTanggaEngine", () => {
     expect(res.newState.hands["p1"]).toHaveLength(ULAR_TANGGA_MAX_HAND);
     expect(res.newState.lastMove?.drawnCard).toBeNull();
   });
+
+  it("resets positions, traps, nonces, and move history cleanly on rematch initState", () => {
+    const engine = makeDeterministicEngine([0.1, 0.2, 0.3, 0.4]);
+    const fresh = engine.initState(["p1", "p2"]);
+    expect(fresh.phase).toBe("PLAYING");
+    expect(fresh.positions).toEqual({ p1: 0, p2: 0 });
+    expect(fresh.traps).toEqual([]);
+    expect(fresh.moveNonce).toBe(0);
+    expect(fresh.effectNonce).toBe(0);
+    expect(fresh.lastMove).toBeNull();
+    expect(fresh.lastCardEffect).toBeNull();
+    expect(fresh.winnerId).toBeNull();
+  });
 });

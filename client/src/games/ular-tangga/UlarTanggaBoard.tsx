@@ -193,26 +193,63 @@ export function UlarTanggaBoard({
 
   const lastAnimatedNonceRef = useRef<number>(0);
   const lastEffectNonceRef = useRef<number>(0);
+  const latestPositionsRef = useRef<Record<string, number>>({});
+  const lastMoveRef = useRef<UlarTanggaLastMove | null>(null);
+  const animTimersRef = useRef<number[]>([]);
 
-  // Sync immediate non-roll position updates (e.g. SWAP_POS or initial mount)
+  latestPositionsRef.current = view?.positions ?? {};
+  lastMoveRef.current = view?.lastMove ?? null;
+  const lastMoveNonce = view?.lastMove?.nonce ?? 0;
+
+  const clearAnimTimers = () => {
+    for (const id of animTimersRef.current) {
+      window.clearTimeout(id);
+    }
+    animTimersRef.current = [];
+  };
+
+  useEffect(() => {
+    return () => clearAnimTimers();
+  }, []);
+
+  // Reset nonce tracking on rematch and sync immediate non-roll position updates
   useEffect(() => {
     if (!view) return;
-    if (view.lastCardEffect && view.lastCardEffect.nonce > lastEffectNonceRef.current) {
+
+    if (!view.lastMove) {
+      clearAnimTimers();
+      lastAnimatedNonceRef.current = 0;
+      setIsAnimatingMove(false);
+      setAnimatedPositions(view.positions);
+    }
+
+    if (!view.lastCardEffect) {
+      lastEffectNonceRef.current = 0;
+    } else if (view.lastCardEffect.nonce !== lastEffectNonceRef.current) {
       lastEffectNonceRef.current = view.lastCardEffect.nonce;
       setAnimatedPositions(view.positions);
       setPlacingTrapCardIdx(null);
-    } else if (!isAnimatingMove && (!view.lastMove || view.lastMove.nonce === lastAnimatedNonceRef.current)) {
+    } else if (
+      !isAnimatingMove &&
+      view.lastMove &&
+      view.lastMove.nonce === lastAnimatedNonceRef.current
+    ) {
       setAnimatedPositions(view.positions);
     }
   }, [view, isAnimatingMove]);
 
   // Step-by-step hop animation when a new roll occurs
   useEffect(() => {
-    if (!view?.lastMove) return;
-    const move = view.lastMove;
-    if (move.nonce <= lastAnimatedNonceRef.current) return;
+    const move = lastMoveRef.current;
+    if (!move || lastMoveNonce === 0) return;
 
-    lastAnimatedNonceRef.current = move.nonce;
+    if (lastMoveNonce < lastAnimatedNonceRef.current) {
+      lastAnimatedNonceRef.current = 0;
+    }
+    if (lastMoveNonce <= lastAnimatedNonceRef.current) return;
+
+    clearAnimTimers();
+    lastAnimatedNonceRef.current = lastMoveNonce;
     setPlacingTrapCardIdx(null);
 
     const waypoints: number[] = [];
@@ -230,7 +267,7 @@ export function UlarTanggaBoard({
     }
 
     if (waypoints.length === 0) {
-      setAnimatedPositions(view.positions);
+      setAnimatedPositions(latestPositionsRef.current);
       return;
     }
 
@@ -240,7 +277,7 @@ export function UlarTanggaBoard({
 
     // Start from pre-move position for actor while keeping other player synced
     setAnimatedPositions({
-      ...view.positions,
+      ...latestPositionsRef.current,
       [move.playerId]: move.fromTile,
     });
 
@@ -298,7 +335,7 @@ export function UlarTanggaBoard({
     // Final settle
     elapsed += 180;
     const endTimer = window.setTimeout(() => {
-      setAnimatedPositions(view.positions);
+      setAnimatedPositions(latestPositionsRef.current);
       setIsAnimatingMove(false);
       if (move.toTile === ULAR_TANGGA_MAX_TILE) {
         soundManager.play("win");
@@ -308,10 +345,12 @@ export function UlarTanggaBoard({
     }, elapsed);
     timers.push(endTimer);
 
+    animTimersRef.current = timers;
+
     return () => {
-      timers.forEach((t) => window.clearTimeout(t));
+      clearAnimTimers();
     };
-  }, [view?.lastMove, view?.positions]);
+  }, [lastMoveNonce]);
 
   // Play sound for card actions
   useEffect(() => {

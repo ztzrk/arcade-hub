@@ -195,7 +195,10 @@ export function BattleshipBoard({
   }, [view?.myShots]);
 
   useEffect(() => {
-    if (latestIncomingNonce > lastIncomingNonceRef.current) {
+    if (latestIncomingNonce < lastIncomingNonceRef.current) {
+      lastIncomingNonceRef.current = latestIncomingNonce;
+      setFleetAlertDot(false);
+    } else if (latestIncomingNonce > lastIncomingNonceRef.current) {
       lastIncomingNonceRef.current = latestIncomingNonce;
       if (mobileTab === "RADAR") {
         setFleetAlertDot(true);
