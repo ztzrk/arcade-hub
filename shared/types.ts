@@ -1,5 +1,6 @@
 export * from "./tebakKarakterRoster.ts";
 export * from "./abc5Dasar.ts";
+export * from "./brankasTerkutuk.ts";
 export * from "./haikyuuHaruko.ts";
 export * from "./haikyuuDraft.ts";
 export * from "./koneksi4x4.ts";

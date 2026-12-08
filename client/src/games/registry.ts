@@ -18,6 +18,12 @@ const BattleshipBoard = lazy(() =>
   }))
 );
 
+const BrankasTerkutukBoard = lazy(() =>
+  import("./brankas-terkutuk/BrankasTerkutukBoard").then((m) => ({
+    default: m.BrankasTerkutukBoard,
+  }))
+);
+
 const HaikyuuDraftBoard = lazy(() =>
   import("./haikyuu-draft/HaikyuuDraftBoard").then((m) => ({
     default: m.HaikyuuDraftBoard,
@@ -78,6 +84,15 @@ export const REGISTERED_GAMES: RegisteredGame[] = [
     minPlayers: 2,
     maxPlayers: 2,
     Component: BattleshipBoard,
+  },
+  {
+    id: "brankas-terkutuk",
+    name: "Brankas Terkutuk",
+    tagline:
+      "Adu nyali bobol 3 brankas: pilih Lanjut atau Kabur sebelum jebakan kembar meledak, plus 1x Intip Dek!",
+    minPlayers: 2,
+    maxPlayers: 2,
+    Component: BrankasTerkutukBoard,
   },
   {
     id: "haikyuu-draft",
