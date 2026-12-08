@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { TEBAK_KARAKTER_ROSTER } from "@arcade-hub/shared";
 import { EngineError } from "./IGameEngine.ts";
 import { TebakKarakterEngine } from "./TebakKarakterEngine.ts";
 
@@ -63,7 +64,7 @@ describe("TebakKarakterEngine", () => {
 
     const p1View = engine.getViewForPlayer(state, "p1");
     expect(p1View.myEliminatedIds).toEqual(["candra"]);
-    expect(p1View.opponentRemainingCount).toBe(19);
+    expect(p1View.opponentRemainingCount).toBe(TEBAK_KARAKTER_ROSTER.length - 1);
     expect(JSON.stringify(p1View)).not.toContain("eko");
 
     // Toggle again restores card

@@ -9,10 +9,12 @@ import {
   RotateCcw,
   Sparkles,
   X,
+  ZoomIn,
 } from "lucide-react";
 import {
   TEBAK_KARAKTER_BY_ID,
   TEBAK_KARAKTER_ROSTER,
+  getCharacterTraitLabels,
   type TebakKarakterCharacter,
   type TebakKarakterView,
 } from "@arcade-hub/shared";
@@ -36,6 +38,8 @@ export function TebakKarakterBoard({
   const [guessMode, setGuessMode] = useState(false);
   const [confirmGuessChar, setConfirmGuessChar] =
     useState<TebakKarakterCharacter | null>(null);
+  const [inspectedChar, setInspectedChar] =
+    useState<TebakKarakterCharacter | null>(null);
   const [hideMySecret, setHideMySecret] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
 
@@ -43,6 +47,7 @@ export function TebakKarakterBoard({
     setDraftSecretId(null);
     setGuessMode(false);
     setConfirmGuessChar(null);
+    setInspectedChar(null);
     setLocalError(null);
   }, [view?.roundNumber]);
 
@@ -293,40 +298,57 @@ export function TebakKarakterBoard({
               <p className="text-center text-xs text-[#f5b4ae]">{localError}</p>
             )}
 
-            <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-5 sm:gap-3">
+            <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6 sm:gap-2.5">
               {TEBAK_KARAKTER_ROSTER.map((char) => {
                 const isSelected =
                   view.myCharacterSelected
                     ? view.mySecretCharacterId === char.id
                     : draftSecretId === char.id;
                 return (
-                  <button
+                  <div
                     key={char.id}
-                    type="button"
-                    disabled={view.myCharacterSelected}
-                    onClick={() => handleCardClick(char)}
                     className={`group relative flex flex-col overflow-hidden rounded-lg border text-left transition-all sm:rounded-xl ${
                       isSelected
                         ? "border-[#d4a24c] bg-[#252318] ring-2 ring-[#d4a24c]/60 scale-[1.02]"
                         : "border-white/12 bg-[#121915]/90 hover:border-[#d4a24c]/50"
-                    } ${
-                      view.myCharacterSelected
-                        ? "cursor-default"
-                        : "cursor-pointer"
                     }`}
                   >
-                    <div className="aspect-square w-full overflow-hidden">
-                      <CharacterPortrait character={char} />
-                    </div>
-                    <div className="flex items-center justify-between px-1.5 py-1 sm:px-2 sm:py-1.5">
-                      <span className="truncate text-[11px] font-semibold text-[#ebe5d8] sm:text-xs">
-                        {char.name}
-                      </span>
-                      {isSelected && (
-                        <Check className="h-3 w-3 shrink-0 text-[#d4a24c] sm:h-3.5 sm:w-3.5" />
-                      )}
-                    </div>
-                  </button>
+                    <button
+                      type="button"
+                      disabled={view.myCharacterSelected}
+                      onClick={() => handleCardClick(char)}
+                      className={`flex flex-1 flex-col text-left ${
+                        view.myCharacterSelected
+                          ? "cursor-default"
+                          : "cursor-pointer"
+                      }`}
+                    >
+                      <div className="aspect-square w-full overflow-hidden">
+                        <CharacterPortrait character={char} />
+                      </div>
+                      <div className="flex items-center justify-between px-1.5 py-1 sm:px-2 sm:py-1.5">
+                        <span className="truncate text-[11px] font-semibold text-[#ebe5d8] sm:text-xs">
+                          {char.name}
+                        </span>
+                        {isSelected && (
+                          <Check className="h-3 w-3 shrink-0 text-[#d4a24c] sm:h-3.5 sm:w-3.5" />
+                        )}
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        soundManager.play("click");
+                        setInspectedChar(char);
+                      }}
+                      title={`Lihat detail ${char.name}`}
+                      aria-label={`Lihat detail ${char.name}`}
+                      className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-md bg-black/55 text-[#ebe5d8]/85 opacity-80 backdrop-blur-xs hover:bg-black/80 hover:text-[#d4a24c] sm:opacity-0 sm:group-hover:opacity-100 transition-opacity cursor-pointer"
+                    >
+                      <ZoomIn className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 );
               })}
             </div>
@@ -365,8 +387,22 @@ export function TebakKarakterBoard({
             <div className="grid gap-3 lg:grid-cols-[240px_1fr]">
               {/* My Secret Character Card */}
               <div className="flex items-center justify-between gap-3 rounded-xl border border-[#d4a24c]/30 bg-[#121915]/90 p-3">
-                <div className="flex items-center gap-3">
-                  <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-[#d4a24c]/50 bg-[#1c231e]">
+                <button
+                  type="button"
+                  disabled={hideMySecret || !mySecretChar}
+                  onClick={() => {
+                    if (!hideMySecret && mySecretChar) {
+                      soundManager.play("click");
+                      setInspectedChar(mySecretChar);
+                    }
+                  }}
+                  className={`flex min-w-0 items-center gap-3 text-left ${
+                    hideMySecret || !mySecretChar
+                      ? "cursor-default"
+                      : "cursor-pointer group"
+                  }`}
+                >
+                  <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-[#d4a24c]/50 bg-[#1c231e] group-hover:border-[#d4a24c]">
                     {hideMySecret || !mySecretChar ? (
                       <div className="card-back-pattern flex h-full w-full items-center justify-center text-[#ebe5d8]/75">
                         <Lock className="h-5 w-5" />
@@ -375,15 +411,20 @@ export function TebakKarakterBoard({
                       <CharacterPortrait character={mySecretChar} />
                     )}
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-[#d4a24c]">
                       Karaktermu
                     </p>
-                    <p className="font-display text-lg font-semibold text-[#ebe5d8]">
+                    <p className="font-display truncate text-lg font-semibold text-[#ebe5d8]">
                       {hideMySecret ? "••••••" : mySecretChar?.name ?? "-"}
                     </p>
+                    {!hideMySecret && mySecretChar && (
+                      <p className="text-[10px] text-[#9c9689] group-hover:text-[#d4a24c]">
+                        Klik untuk cek ciri-ciri
+                      </p>
+                    )}
                   </div>
-                </div>
+                </button>
                 <button
                   type="button"
                   onClick={() => setHideMySecret((s) => !s)}
@@ -486,7 +527,7 @@ export function TebakKarakterBoard({
               </div>
             </div>
 
-            {/* 20-Character Board */}
+            {/* 24-Character Board */}
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] text-[#a9b5ab]">
                 <span>
@@ -502,7 +543,7 @@ export function TebakKarakterBoard({
                 </span>
               </div>
 
-              <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-5 sm:gap-3">
+              <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6 sm:gap-2.5">
                 {TEBAK_KARAKTER_ROSTER.map((char) => {
                   const isEliminated = eliminatedSet.has(char.id);
                   const isConfirming = confirmGuessChar?.id === char.id;
@@ -510,12 +551,8 @@ export function TebakKarakterBoard({
                     !(guessMode && canGuessNow) || !isEliminated;
 
                   return (
-                    <m.button
+                    <div
                       key={char.id}
-                      type="button"
-                      whileTap={{ scale: 0.97 }}
-                      disabled={!canClickInGuessMode}
-                      onClick={() => handleCardClick(char)}
                       className={`group relative flex flex-col overflow-hidden rounded-lg border text-left transition-all sm:rounded-xl ${
                         isConfirming
                           ? "border-[#d4a24c] bg-[#2a2414] ring-2 ring-[#d4a24c]"
@@ -524,32 +561,55 @@ export function TebakKarakterBoard({
                             : guessMode && canGuessNow
                               ? "border-[#d4a24c]/55 bg-[#121915] hover:border-[#d4a24c] hover:ring-2 hover:ring-[#d4a24c]/60"
                               : "border-white/12 bg-[#121915]/95 hover:border-[#d4a24c]/55"
-                      } ${
-                        canClickInGuessMode
-                          ? "cursor-pointer"
-                          : "cursor-not-allowed"
                       }`}
                     >
-                      <div className="relative aspect-square w-full overflow-hidden">
-                        <CharacterPortrait character={char} />
-                        {isEliminated && (
-                          <div className="absolute inset-0 flex items-center justify-center bg-black/45">
-                            <X className="h-7 w-7 text-[#ebe5d8]/75 sm:h-8 sm:w-8" />
-                          </div>
-                        )}
-                      </div>
-                      <div className="flex items-center justify-between px-1.5 py-1 sm:px-2 sm:py-1.5">
-                        <span
-                          className={`truncate text-[11px] font-semibold sm:text-xs ${
-                            isEliminated
-                              ? "text-[#8a998d] line-through"
-                              : "text-[#ebe5d8]"
-                          }`}
+                      <m.button
+                        type="button"
+                        whileTap={{ scale: 0.97 }}
+                        disabled={!canClickInGuessMode}
+                        onClick={() => handleCardClick(char)}
+                        className={`flex flex-1 flex-col text-left ${
+                          canClickInGuessMode
+                            ? "cursor-pointer"
+                            : "cursor-not-allowed"
+                        }`}
+                      >
+                        <div className="relative aspect-square w-full overflow-hidden">
+                          <CharacterPortrait character={char} />
+                          {isEliminated && (
+                            <div className="absolute inset-0 flex items-center justify-center bg-black/45">
+                              <X className="h-7 w-7 text-[#ebe5d8]/75 sm:h-8 sm:w-8" />
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex items-center justify-between px-1.5 py-1 sm:px-2 sm:py-1.5">
+                          <span
+                            className={`truncate text-[11px] font-semibold sm:text-xs ${
+                              isEliminated
+                                ? "text-[#8a998d] line-through"
+                                : "text-[#ebe5d8]"
+                            }`}
+                          >
+                            {char.name}
+                          </span>
+                        </div>
+                      </m.button>
+                      {!isEliminated && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            soundManager.play("click");
+                            setInspectedChar(char);
+                          }}
+                          title={`Lihat detail ${char.name}`}
+                          aria-label={`Lihat detail ${char.name}`}
+                          className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-md bg-black/55 text-[#ebe5d8]/85 opacity-80 backdrop-blur-xs hover:bg-black/80 hover:text-[#d4a24c] sm:opacity-0 sm:group-hover:opacity-100 transition-opacity cursor-pointer"
                         >
-                          {char.name}
-                        </span>
-                      </div>
-                    </m.button>
+                          <ZoomIn className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
                   );
                 })}
               </div>
@@ -785,6 +845,49 @@ export function TebakKarakterBoard({
           </div>
         )}
       </div>
+
+      {/* Character Detail Inspect Modal */}
+      {inspectedChar && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+          onClick={() => setInspectedChar(null)}
+        >
+          <div
+            className="w-full max-w-xs overflow-hidden rounded-2xl border border-white/15 bg-[#161714] text-[#ebe5d8] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="relative aspect-square w-full overflow-hidden">
+              <CharacterPortrait character={inspectedChar} />
+              <button
+                type="button"
+                onClick={() => setInspectedChar(null)}
+                aria-label="Tutup detail karakter"
+                className="absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-[#ebe5d8] hover:bg-black/80 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="p-4">
+              <h3 className="font-display text-2xl font-bold text-[#ebe5d8]">
+                {inspectedChar.name}
+              </h3>
+              <p className="mt-1 text-[11px] font-medium uppercase tracking-wider text-[#d4a24c]">
+                Ciri Visual
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {getCharacterTraitLabels(inspectedChar).map((trait) => (
+                  <span
+                    key={trait}
+                    className="rounded-md border border-white/12 bg-[#111210] px-2 py-1 text-[11px] font-medium text-[#d6dfd7]"
+                  >
+                    {trait}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
