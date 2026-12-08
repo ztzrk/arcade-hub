@@ -1,0 +1,1585 @@
+export type AbcCategoryId =
+  | "negara"
+  | "kota"
+  | "hewan"
+  | "buah_sayur"
+  | "makanan"
+  | "benda"
+  | "profesi"
+  | "olahraga";
+
+export type AbcRuleType = "starts_with" | "ends_with" | "contains" | "two_words";
+
+export interface AbcCategoryMeta {
+  id: AbcCategoryId;
+  label: string;
+  hint: string;
+}
+
+export interface AbcWordEntry {
+  /** Display name shown in the rally feed and example answers */
+  canonical: string;
+  /** Alternative spellings / Indonesian-English equivalents */
+  aliases?: readonly string[];
+}
+
+export interface AbcPrompt {
+  id: string;
+  categoryId: AbcCategoryId;
+  ruleType: AbcRuleType;
+  /** Uppercase pattern for starts_with / ends_with / contains, empty for two_words */
+  pattern: string;
+  /** Short display badge for the prompt tile (e.g. "A", "-IA", "*NG*", "2 KATA") */
+  badge: string;
+  /** Full readable Indonesian prompt title */
+  title: string;
+  /** Error message shown when input fails the prompt rule */
+  ruleErrorText: string;
+  /** Input placeholder */
+  placeholder: string;
+}
+
+export const ABC_MAX_LIVES = 3;
+export const ABC_BASE_TURN_MS = 15_000;
+export const ABC_MID_TURN_MS = 12_000;
+export const ABC_FAST_TURN_MS = 10_000;
+
+export const ABC_CATEGORIES: Record<AbcCategoryId, AbcCategoryMeta> = {
+  negara: {
+    id: "negara",
+    label: "Negara",
+    hint: "Nama negara di dunia (Indonesia / Inggris)",
+  },
+  kota: {
+    id: "kota",
+    label: "Kota & Wilayah",
+    hint: "Kota atau provinsi di Indonesia & dunia",
+  },
+  hewan: {
+    id: "hewan",
+    label: "Hewan",
+    hint: "Nama binatang darat, laut, maupun udara",
+  },
+  buah_sayur: {
+    id: "buah_sayur",
+    label: "Buah & Sayur",
+    hint: "Nama buah-buahan atau sayuran",
+  },
+  makanan: {
+    id: "makanan",
+    label: "Makanan & Minuman",
+    hint: "Hidangan, jajanan, atau minuman populer",
+  },
+  benda: {
+    id: "benda",
+    label: "Benda",
+    hint: "Barang atau alat di sekitar kita",
+  },
+  profesi: {
+    id: "profesi",
+    label: "Profesi",
+    hint: "Pekerjaan atau bidang keahlian",
+  },
+  olahraga: {
+    id: "olahraga",
+    label: "Olahraga",
+    hint: "Cabang olahraga atau aktivitas fisik",
+  },
+};
+
+type RawWordItem = string | AbcWordEntry;
+
+function toEntries(items: readonly RawWordItem[]): AbcWordEntry[] {
+  return items.map((item) =>
+    typeof item === "string" ? { canonical: item } : item
+  );
+}
+
+export const ABC_DICTIONARY: Record<AbcCategoryId, readonly AbcWordEntry[]> = {
+  negara: toEntries([
+    // A
+    { canonical: "Amerika Serikat", aliases: ["Amerika", "AS", "USA", "United States"] },
+    "Argentina",
+    "Australia",
+    "Austria",
+    { canonical: "Afganistan", aliases: ["Afghanistan"] },
+    "Albania",
+    { canonical: "Aljazair", aliases: ["Algeria"] },
+    "Andorra",
+    "Angola",
+    "Armenia",
+    "Azerbaijan",
+    { canonical: "Afrika Selatan", aliases: ["Afsel"] },
+    { canonical: "Arab Saudi", aliases: ["Arab"] },
+    "Antigua dan Barbuda",
+    // B
+    { canonical: "Belanda", aliases: ["Netherlands", "Holland"] },
+    { canonical: "Belgia", aliases: ["Belgium"] },
+    { canonical: "Brasil", aliases: ["Brazil"] },
+    { canonical: "Brunei", aliases: ["Brunei Darussalam"] },
+    "Bangladesh",
+    "Bahrain",
+    "Bahama",
+    "Barbados",
+    "Belarus",
+    "Belize",
+    "Benin",
+    "Bhutan",
+    "Bolivia",
+    "Bosnia",
+    "Botswana",
+    "Bulgaria",
+    "Burkina Faso",
+    "Burundi",
+    // Extra popular countries (great for -ia, -an, contains R, etc.)
+    { canonical: "Estonia", aliases: [] },
+    { canonical: "Etiopia", aliases: ["Ethiopia"] },
+    { canonical: "Georgia", aliases: [] },
+    { canonical: "Jerman", aliases: ["Germany"] },
+    { canonical: "Jepang", aliases: ["Japan"] },
+    "Latvia",
+    "Liberia",
+    "Libya",
+    "Lituania",
+    "Namibia",
+    "Nigeria",
+    "Oman",
+    { canonical: "Rumania", aliases: ["Romania"] },
+    { canonical: "Rusia", aliases: ["Russia"] },
+    "Tanzania",
+    "Tajikistan",
+    "Taiwan",
+    "Thailand",
+    "Turkmenistan",
+    { canonical: "Turki", aliases: ["Turkey"] },
+    "Uzbekistan",
+    "Vietnam",
+    "Yaman",
+    { canonical: "Yordania", aliases: ["Jordan"] },
+    "Zambia",
+    // I
+    "Indonesia",
+    "India",
+    { canonical: "Inggris", aliases: ["UK", "Britania Raya", "England"] },
+    { canonical: "Italia", aliases: ["Italy"] },
+    { canonical: "Irlandia", aliases: ["Ireland"] },
+    { canonical: "Islandia", aliases: ["Iceland"] },
+    "Iran",
+    "Irak",
+    "Israel",
+    // K
+    { canonical: "Kanada", aliases: ["Canada"] },
+    { canonical: "Korea Selatan", aliases: ["Korea", "Korsel"] },
+    { canonical: "Korea Utara", aliases: ["Korut"] },
+    { canonical: "Kamboja", aliases: ["Cambodia"] },
+    { canonical: "Kroasia", aliases: ["Croatia"] },
+    { canonical: "Kolombia", aliases: ["Colombia"] },
+    { canonical: "Kuba", aliases: ["Cuba"] },
+    "Kazakhstan",
+    "Kenya",
+    "Kuwait",
+    "Kamerun",
+    "Kongo",
+    "Kosta Rika",
+    "Kirgizstan",
+    // M
+    "Malaysia",
+    { canonical: "Meksiko", aliases: ["Mexico"] },
+    { canonical: "Mesir", aliases: ["Egypt"] },
+    { canonical: "Maroko", aliases: ["Morocco"] },
+    "Myanmar",
+    "Mongolia",
+    "Monako",
+    "Maladewa",
+    "Malta",
+    "Madagaskar",
+    "Mali",
+    "Mauritius",
+    "Moldova",
+    "Montenegro",
+    "Mozambik",
+    // P
+    { canonical: "Prancis", aliases: ["Perancis", "France"] },
+    "Portugal",
+    { canonical: "Polandia", aliases: ["Poland"] },
+    "Pakistan",
+    "Palestina",
+    "Panama",
+    "Papua Nugini",
+    "Paraguay",
+    "Peru",
+    "Puerto Riko",
+    // S
+    { canonical: "Singapura", aliases: ["Singapore"] },
+    { canonical: "Spanyol", aliases: ["Spain"] },
+    { canonical: "Swedia", aliases: ["Sweden"] },
+    { canonical: "Swiss", aliases: ["Switzerland"] },
+    { canonical: "Selandia Baru", aliases: ["New Zealand"] },
+    { canonical: "Skotlandia", aliases: ["Scotland"] },
+    "Serbia",
+    "Senegal",
+    "Sierra Leone",
+    "Siprus",
+    "Slovakia",
+    "Slovenia",
+    "Somalia",
+    "Sri Lanka",
+    "Sudan",
+    "Suriname",
+    { canonical: "Suriah", aliases: ["Syria"] },
+  ]),
+
+  kota: toEntries([
+    // B
+    "Bandung",
+    "Bekasi",
+    "Bogor",
+    "Bali",
+    "Banten",
+    "Balikpapan",
+    "Banjarmasin",
+    "Batam",
+    "Bengkulu",
+    "Banda Aceh",
+    "Bandar Lampung",
+    "Banyuwangi",
+    "Blitar",
+    "Bukittinggi",
+    "Binjai",
+    "Bima",
+    "Batu",
+    "Bangkok",
+    "Beijing",
+    "Berlin",
+    "Barcelona",
+    "Boston",
+    "Brussels",
+    "Budapest",
+    "Busan",
+    // J
+    "Jakarta",
+    "Jambi",
+    "Jayapura",
+    "Jember",
+    "Jepara",
+    "Jombang",
+    { canonical: "Jogja", aliases: ["Yogyakarta", "Jogjakarta"] },
+    "Jawa Barat",
+    "Jawa Tengah",
+    "Jawa Timur",
+    "Jeddah",
+    "Johannesburg",
+    // K
+    "Kediri",
+    "Kendari",
+    "Kupang",
+    "Karawang",
+    "Klaten",
+    "Kudus",
+    "Kebumen",
+    "Karanganyar",
+    "Kalimantan",
+    "Kuala Lumpur",
+    "Kyoto",
+    "Kairo",
+    "Karachi",
+    "Kobe",
+    // M
+    "Medan",
+    "Makassar",
+    "Malang",
+    "Manado",
+    "Mataram",
+    "Magelang",
+    "Madiun",
+    "Mojokerto",
+    "Metro",
+    "Merauke",
+    "Maluku",
+    "Madrid",
+    "Manchester",
+    "Manila",
+    "Melbourne",
+    "Miami",
+    "Milan",
+    "Moskow",
+    "Mumbai",
+    "Munich",
+    // P
+    "Palembang",
+    "Padang",
+    "Pekanbaru",
+    "Pontianak",
+    "Palu",
+    "Pangkalpinang",
+    "Pasuruan",
+    "Pekalongan",
+    "Purwokerto",
+    "Probolinggo",
+    "Papua",
+    "Paris",
+    "Perth",
+    "Phuket",
+    "Praha",
+    // S
+    "Surabaya",
+    "Semarang",
+    { canonical: "Solo", aliases: ["Surakarta"] },
+    "Samarinda",
+    "Serang",
+    "Sukabumi",
+    "Salatiga",
+    "Sidoarjo",
+    "Sleman",
+    "Singkawang",
+    "Sorong",
+    "Subang",
+    "Sumedang",
+    "Sulawesi",
+    "Sumatera",
+    "Seoul",
+    "Shanghai",
+    "Sydney",
+    "San Francisco",
+    "Seattle",
+    "Stockholm",
+    // T
+    "Tangerang",
+    "Tasikmalaya",
+    "Tegal",
+    "Ternate",
+    "Tarakan",
+    "Tanjungpinang",
+    "Tebing Tinggi",
+    "Tuban",
+    "Tulungagung",
+    "Tokyo",
+    "Toronto",
+    "Taipei",
+    "Teheran",
+    "Turin",
+  ]),
+
+  hewan: toEntries([
+    // A
+    "Ayam",
+    "Anjing",
+    "Angsa",
+    "Antelop",
+    "Alpaka",
+    "Anakonda",
+    "Armadillo",
+    "Arwana",
+    "Anoa",
+    "Albatros",
+    "Anemon",
+    // B
+    "Buaya",
+    "Beruang",
+    "Burung",
+    "Babi",
+    "Banteng",
+    "Badak",
+    "Bebek",
+    "Belalang",
+    "Belut",
+    "Bunglon",
+    "Bintang Laut",
+    "Bison",
+    "Babon",
+    "Bekantan",
+    "Beo",
+    "Biawak",
+    "Buldog",
+    // Extra animals
+    "Domba",
+    "Duyung",
+    "Elang",
+    "Rusa",
+    "Zebra",
+    // G
+    "Gajah",
+    "Gorila",
+    "Gurita",
+    "Gagak",
+    "Gazelle",
+    "Gecko",
+    "Gereja",
+    "Gabus",
+    "Gurame",
+    "Gelatik",
+    // H
+    "Harimau",
+    "Hiu",
+    "Hamster",
+    "Hyena",
+    "Hiena",
+    "Hering",
+    "Husky",
+    // K
+    "Kucing",
+    "Kelinci",
+    "Komodo",
+    "Kanguru",
+    "Kuda",
+    "Kambing",
+    "Kerbau",
+    { canonical: "Kura-kura", aliases: ["Kura Kura", "Kurakura"] },
+    "Kodok",
+    "Katak",
+    "Kepiting",
+    "Kelelawar",
+    "Koala",
+    "Kadal",
+    "Kalajengking",
+    "Kecoa",
+    "Kumbang",
+    { canonical: "Kupu-kupu", aliases: ["Kupu Kupu", "Kupukupu"] },
+    "Kijang",
+    "Kutilang",
+    "Kakaktua",
+    "Kuda Nil",
+    "Kuda Laut",
+    "Kasuari",
+    "Kera",
+    "Keong",
+    "Kerang",
+    "Koi",
+    // L
+    "Lumba-lumba",
+    "Lele",
+    "Lebah",
+    "Lalat",
+    "Laba-laba",
+    "Landak",
+    "Luwak",
+    "Lobster",
+    "Lintah",
+    "Llama",
+    "Lemur",
+    "Leopard",
+    "Lutung",
+    // M
+    "Monyet",
+    "Macan",
+    "Merpati",
+    "Merak",
+    "Marmut",
+    "Musang",
+    "Marmot",
+    "Mujair",
+    "Megalodon",
+    "Manta",
+    "Meerkat",
+    "Maleo",
+    // P
+    "Paus",
+    "Panda",
+    "Penguin",
+    "Pinguin",
+    "Pari",
+    "Penyu",
+    "Puma",
+    "Panter",
+    "Piranha",
+    "Pelikan",
+    "Parkit",
+    "Puyuh",
+    "Patin",
+    "Platipus",
+    "Piton",
+    // S
+    "Sapi",
+    "Singa",
+    "Serigala",
+    "Semut",
+    "Siput",
+    "Sotong",
+    "Simpanse",
+    "Sigung",
+    "Salmon",
+    "Sarden",
+    "Salamander",
+    "Sloth",
+    "Stingray",
+    // T
+    "Tikus",
+    "Tupai",
+    "Tokek",
+    "Tawon",
+    "Tuna",
+    "Tenggiri",
+    "Tongkol",
+    "Teri",
+    "Trenggiling",
+    "Tapir",
+    "Tarantula",
+    "Tarsius",
+    "Tiram",
+    "Teripang",
+    "Trilobita",
+    // U
+    "Ular",
+    "Udang",
+    "Unta",
+    "Ulat",
+    { canonical: "Ubur-ubur", aliases: ["Ubur Ubur", "Uburubur"] },
+    "Undur-undur",
+    "Orangutan",
+  ]),
+
+  buah_sayur: toEntries([
+    // A
+    "Apel",
+    "Anggur",
+    "Alpukat",
+    "Aprikot",
+    "Asam",
+    "Arbei",
+    "Asparagus",
+    "Artichoke",
+    "Arugula",
+    "Ara",
+    // B
+    "Bayam",
+    "Brokoli",
+    "Bawang Merah",
+    "Bawang Putih",
+    "Bawang",
+    "Buncis",
+    "Belimbing",
+    "Bengkuang",
+    "Bit",
+    "Blewah",
+    { canonical: "Blueberry", aliases: ["Bluberi"] },
+    "Blackberry",
+    "Buah Naga",
+    "Bawang Bombay",
+    // J
+    "Jeruk",
+    "Jambu",
+    "Jambu Biji",
+    "Jambu Air",
+    "Jagung",
+    "Jahe",
+    "Jengkol",
+    "Jamur",
+    "Jeruk Nipis",
+    "Jeruk Bali",
+    "Jambu Monyet",
+    // K
+    "Kangkung",
+    "Kentang",
+    "Kubis",
+    "Kol",
+    "Kacang Panjang",
+    "Kacang",
+    "Kelapa",
+    "Kurma",
+    "Kiwi",
+    "Kedondong",
+    "Kelengkeng",
+    "Kesemek",
+    "Kemangi",
+    "Kunyit",
+    "Kucai",
+    "Kembang Kol",
+    "Kapri",
+    "Kacang Tanah",
+    "Kacang Hijau",
+    // L
+    "Labu",
+    "Leci",
+    "Lemon",
+    "Lengkuas",
+    "Lobak",
+    "Lengkeng",
+    "Lime",
+    "Lontar",
+    "Leunca",
+    "Labu Siam",
+    // M
+    "Mangga",
+    "Melon",
+    "Manggis",
+    "Markisa",
+    "Mentimun",
+    "Mengkudu",
+    "Matoa",
+    "Melinjo",
+    "Mint",
+    "Mulberry",
+    "Mandarin",
+    // P
+    "Pisang",
+    "Pepaya",
+    "Pir",
+    "Persik",
+    "Plum",
+    "Pare",
+    "Petai",
+    "Paprika",
+    "Pakcoy",
+    "Pokcoy",
+    "Peterseli",
+    "Pala",
+    "Pinang",
+    // S
+    "Semangka",
+    "Salak",
+    "Sirsak",
+    "Sawo",
+    "Srikaya",
+    "Stroberi",
+    "Strawberry",
+    "Sawi",
+    "Selada",
+    "Seledri",
+    "Singkong",
+    "Sukun",
+    "Serai",
+    "Sereh",
+    // T
+    "Tomat",
+    "Terong",
+    "Timun",
+    "Tauge",
+    "Toge",
+    "Tebu",
+    "Talas",
+    "Terung",
+    "Tangerine",
+    "Tamarind",
+  ]),
+
+  makanan: toEntries([
+    // B
+    "Bakso",
+    "Batagor",
+    "Bubur",
+    "Bubur Ayam",
+    "Bakmi",
+    "Bakwan",
+    "Bakpia",
+    "Bika Ambon",
+    "Bolu",
+    "Brownies",
+    "Burger",
+    "Burrito",
+    "Boba",
+    "Bandrek",
+    "Bajigur",
+    "Bebek Goreng",
+    "Bihun",
+    "Biskuit",
+    "Botok",
+    "Brongkos",
+    "Babi Guling",
+    "Brem",
+    // G
+    { canonical: "Gado-gado", aliases: ["Gado Gado", "Gadogado"] },
+    "Gudeg",
+    "Gulai",
+    "Gorengan",
+    "Geprek",
+    "Ayam Geprek",
+    "Gyoza",
+    "Gelato",
+    "Gethuk",
+    "Getuk",
+    "Gimbap",
+    "Gnocchi",
+    "Gule",
+    "Garang Asem",
+    // K
+    "Ketoprak",
+    "Kerak Telor",
+    "Kwetiau",
+    "Kari",
+    "Kebab",
+    "Kue",
+    "Kue Cubit",
+    "Kue Lapis",
+    "Kue Putu",
+    "Kue Lumpur",
+    "Klepon",
+    "Kopi",
+    "Kerupuk",
+    "Kripik",
+    "Keripik",
+    "Kroket",
+    "Katsu",
+    "Kimchi",
+    "Kolak",
+    "Karedok",
+    "Kue Pancong",
+    "Kue Pukis",
+    "Kue Sus",
+    // M
+    "Martabak",
+    "Mie Ayam",
+    "Mie Goreng",
+    "Mie",
+    "Mi",
+    "Mochi",
+    "Makaroni",
+    "Mendoan",
+    "Matcha",
+    "Milkshake",
+    "Mangut",
+    "Miso",
+    "Muffin",
+    "Macaron",
+    // N
+    "Nasi Goreng",
+    "Nasi Uduk",
+    "Nasi Padang",
+    "Nasi Kuning",
+    "Nasi Liwet",
+    "Nasi Campur",
+    "Nasi Bakar",
+    "Nastar",
+    "Nugget",
+    "Nachos",
+    "Nagasari",
+    "Nasi Pecel",
+    // P
+    "Pempek",
+    "Pecel",
+    "Pecel Lele",
+    "Pizza",
+    "Pasta",
+    "Pancake",
+    "Puding",
+    "Pastel",
+    "Perkedel",
+    "Pisang Goreng",
+    "Pukis",
+    "Putu",
+    "Peyek",
+    "Pangsit",
+    "Popcorn",
+    "Pindang",
+    "Pancong",
+    "Pie",
+    // R
+    "Rendang",
+    "Rawon",
+    "Ramen",
+    "Roti",
+    "Roti Bakar",
+    "Risol",
+    "Risoles",
+    "Rujak",
+    "Rempeyek",
+    "Ravioli",
+    "Rica-rica",
+    "Roti Canai",
+    "Rangin",
+    // S
+    "Sate",
+    "Soto",
+    "Siomay",
+    "Seblak",
+    "Sop",
+    "Sup",
+    "Sushi",
+    "Steak",
+    "Spaghetti",
+    "Sandwich",
+    "Salad",
+    "Serabi",
+    "Sosis",
+    "Susu",
+    "Soda",
+    "Semur",
+    "Sayur Asem",
+    "Sayur Lodeh",
+    "Sashimi",
+    "Soto Betawi",
+    "Sate Padang",
+    "Sate Taichan",
+    // T
+    "Tahu",
+    "Tempe",
+    "Tongseng",
+    "Teh",
+    "Teh Tarik",
+    "Taco",
+    "Takoyaki",
+    "Tempura",
+    "Tiramisu",
+    "Toast",
+    "Telur Dadar",
+    "Telur Balado",
+    "Taoge Goreng",
+    "Tape",
+    "Tahu Bulat",
+    "Tahu Gejrot",
+    "Tahu Sumedang",
+    "Tumpeng",
+  ]),
+
+  benda: toEntries([
+    // B
+    "Buku",
+    "Bola",
+    "Bantal",
+    "Baju",
+    "Botol",
+    "Baterai",
+    "Baskom",
+    "Baut",
+    "Benang",
+    "Besi",
+    "Batu",
+    "Bambu",
+    "Baling-baling",
+    "Baki",
+    "Bakiak",
+    "Bedak",
+    "Bel",
+    "Bendera",
+    "Bensin",
+    "Bola Lampu",
+    "Borang",
+    "Bros",
+    "Busi",
+    "Busur",
+    // G
+    "Gelas",
+    "Garpu",
+    "Gunting",
+    "Gitar",
+    "Gembok",
+    "Guling",
+    "Gayung",
+    "Gergaji",
+    "Gantungan",
+    "Gorden",
+    "Gendang",
+    "Gasing",
+    "Gawang",
+    "Garam",
+    "Gula",
+    "Gawai",
+    "Gerobak",
+    "Genta",
+    // K
+    "Kursi",
+    "Kasur",
+    "Kipas",
+    "Kipas Angin",
+    "Kunci",
+    "Kaca",
+    "Kacamata",
+    "Kalender",
+    "Kamera",
+    "Kalkulator",
+    "Koper",
+    "Kompor",
+    "Kertas",
+    "Kardus",
+    "Kantong",
+    "Karpet",
+    "Kabel",
+    "Kapak",
+    "Kuali",
+    "Kancing",
+    "Krayon",
+    "Kuas",
+    "Korek",
+    "Ketel",
+    "Keyboard",
+    "Komputer",
+    "Kulkas",
+    "Kemoceng",
+    "Keranjang",
+    "Keset",
+    // L
+    "Lampu",
+    "Lemari",
+    "Laptop",
+    "Lilin",
+    "Lem",
+    "Layar",
+    "Lonceng",
+    "Laci",
+    "Loyang",
+    "Lensa",
+    "Lentera",
+    "Linggis",
+    "Lukisan",
+    "Lipstik",
+    // M
+    "Meja",
+    "Mangkok",
+    "Mangkuk",
+    "Motor",
+    "Mobil",
+    "Mikrofon",
+    "Mic",
+    "Mesin Cuci",
+    "Mouse",
+    "Monitor",
+    "Masker",
+    "Matras",
+    "Map",
+    "Meteran",
+    "Minyak",
+    "Magnet",
+    "Mesin",
+    "Mainan",
+    "Mahkota",
+    // P
+    "Piring",
+    "Pena",
+    "Pulpen",
+    "Pensil",
+    "Penghapus",
+    "Penggaris",
+    "Pintu",
+    "Panci",
+    "Pisau",
+    "Palu",
+    "Paku",
+    "Payung",
+    "Papan",
+    "Papan Tulis",
+    "Ponsel",
+    "Powerbank",
+    "Printer",
+    "Proyektor",
+    "Parfum",
+    "Pel",
+    "Pita",
+    "Plastik",
+    "Pompa",
+    "Peti",
+    "Piano",
+    // S
+    "Sendok",
+    "Sapu",
+    "Sepatu",
+    "Sandal",
+    "Sendal",
+    "Selimut",
+    "Seprei",
+    "Sofa",
+    "Setrika",
+    "Senter",
+    "Sisir",
+    "Sikat",
+    "Sikat Gigi",
+    "Sabun",
+    "Sampo",
+    "Spidol",
+    "Stapler",
+    "Stiker",
+    "Speaker",
+    "Sepeda",
+    "Sumpit",
+    "Saringan",
+    "Sekop",
+    "Senar",
+    "Serbet",
+    "Seruling",
+    // T
+    "Tas",
+    "Topi",
+    "Tali",
+    "Tisu",
+    "Tissue",
+    "Televisi",
+    "TV",
+    "Telepon",
+    "Tablet",
+    "Tang",
+    "Tangga",
+    "Talenan",
+    "Teko",
+    "Termos",
+    "Tempat Sampah",
+    "Tempat Tidur",
+    "Tikar",
+    "Tirai",
+    "Tinta",
+    "Toples",
+    "Trompet",
+    "Tongkat",
+    "Truk",
+    "Tutup",
+  ]),
+
+  profesi: toEntries([
+    // A
+    "Arsitek",
+    "Aktor",
+    "Aktris",
+    "Akuntan",
+    "Apoteker",
+    "Astronot",
+    "Atlet",
+    "Auditor",
+    "Analis",
+    "Animator",
+    "Antropolog",
+    "Arkeolog",
+    "Advokat",
+    // Extra professions (for -an, etc.)
+    "Bidan",
+    "Ilmuwan",
+    "Nelayan",
+    "Wartawan",
+    "Relawan",
+    "Negarawan",
+    // D
+    "Dokter",
+    "Dosen",
+    "Desainer",
+    "Detektif",
+    "Diplomat",
+    "Direktur",
+    "Dokter Gigi",
+    "Dokter Hewan",
+    "Dalang",
+    "Damkar",
+    "DJ",
+    "Driver",
+    // K
+    "Koki",
+    "Kasir",
+    "Kurir",
+    "Karyawan",
+    "Konsultan",
+    "Kontraktor",
+    "Komedian",
+    "Komposer",
+    "Koreografer",
+    "Kameramen",
+    "Kapten",
+    "Kondektur",
+    "Kuli",
+    "Kritikus",
+    // M
+    "Masinis",
+    "Montir",
+    "Mekanik",
+    "Manajer",
+    "Musisi",
+    "Model",
+    "Menteri",
+    "Mandor",
+    "Marketing",
+    "Moderator",
+    "MC",
+    "Magician",
+    // P
+    "Polisi",
+    "Pilot",
+    "Petani",
+    "Pedagang",
+    "Pengacara",
+    "Penulis",
+    "Pelukis",
+    "Penyanyi",
+    "Perawat",
+    "Pemadam Kebakaran",
+    "Programmer",
+    "Penjahit",
+    "Penari",
+    "Pelaut",
+    "Pesulap",
+    "Psikolog",
+    "Pustakawan",
+    "Pendeta",
+    "Peternak",
+    "Peneliti",
+    "Presenter",
+    "Produser",
+    "Pramugari",
+    "Pramugara",
+    "Penerjemah",
+    "Pengusaha",
+    "Pegawai",
+    "Pemandu Wisata",
+    // S
+    "Satpam",
+    "Sopir",
+    "Supir",
+    "Sekretaris",
+    "Seniman",
+    "Sutradara",
+    "Suster",
+    "Sales",
+    "Sastrawan",
+    "Sejarawan",
+    "Sosiolog",
+    "Stuntman",
+    "Stylist",
+    "Surveyor",
+  ]),
+
+  olahraga: toEntries([
+    // B
+    { canonical: "Basket", aliases: ["Bola Basket", "Basketball"] },
+    { canonical: "Bulutangkis", aliases: ["Bulu Tangkis", "Badminton"] },
+    "Berenang",
+    "Bersepeda",
+    "Berkuda",
+    { canonical: "Boling", aliases: ["Bowling"] },
+    { canonical: "Biliar", aliases: ["Billiard", "Bilyar"] },
+    { canonical: "Bisbol", aliases: ["Baseball"] },
+    "Bela Diri",
+    "Balap Motor",
+    "Balap Mobil",
+    "Balap Sepeda",
+    "Binaraga",
+    "Bola Voli",
+    "Bola Tangan",
+    "Boxing",
+    // K
+    "Karate",
+    "Kriket",
+    "Kano",
+    "Kayak",
+    "Kendo",
+    "Kickboxing",
+    "Kungfu",
+    "Kung Fu",
+    "Kempo",
+    // L
+    "Lari",
+    "Lompat Jauh",
+    "Lompat Tinggi",
+    "Lompat Galah",
+    "Lempar Lembing",
+    "Lempar Cakram",
+    "Loncat Indah",
+    "Lari Maraton",
+    "Lari Estafet",
+    "Lari Gawang",
+    // P
+    "Panahan",
+    "Panjat Tebing",
+    "Pencak Silat",
+    "Polo",
+    "Polo Air",
+    "Pingpong",
+    "Ping Pong",
+    "Paralayar",
+    "Paralayang",
+    "Parkour",
+    "Pilates",
+    "Padel",
+    "Pacuan Kuda",
+    // S
+    { canonical: "Sepak Bola", aliases: ["Sepakbola", "Soccer"] },
+    "Senam",
+    "Selancar",
+    "Selam",
+    "Ski",
+    "Skating",
+    "Skateboard",
+    "Squash",
+    "Sofbol",
+    "Softball",
+    "Sumo",
+    "Silat",
+    "Sepak Takraw",
+    "Snorkeling",
+    "Sprint",
+    "Snowboard",
+    // T
+    "Tenis",
+    "Tenis Meja",
+    "Tinju",
+    "Taekwondo",
+    "Triatlon",
+    "Triathlon",
+    "Tolak Peluru",
+    "Terjun Payung",
+    "Tarik Tambang",
+    "Takraw",
+    "Trampolin",
+  ]),
+};
+
+export function normalizeAbcWord(input: string): string {
+  return input
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, "")
+    .replace(/[-_]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function levenshtein(a: string, b: string): number {
+  if (a === b) return 0;
+  if (Math.abs(a.length - b.length) > 1) return 2;
+  const dp: number[] = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = dp[0]!;
+    dp[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const temp = dp[j]!;
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      dp[j] = Math.min(dp[j]! + 1, dp[j - 1]! + 1, prev + cost);
+      prev = temp;
+    }
+  }
+  return dp[b.length]!;
+}
+
+function startsWithPrompt(categoryId: AbcCategoryId, letter: string): AbcPrompt {
+  const cat = ABC_CATEGORIES[categoryId];
+  const up = letter.toUpperCase();
+  return {
+    id: `${categoryId}-starts-${up}`,
+    categoryId,
+    ruleType: "starts_with",
+    pattern: up,
+    badge: up,
+    title: `${cat.label} berawalan "${up}"`,
+    ruleErrorText: `Jawaban harus berawalan huruf "${up}"!`,
+    placeholder: `Ketik ${cat.label} berawalan "${up}"...`,
+  };
+}
+
+function endsWithPrompt(categoryId: AbcCategoryId, suffix: string): AbcPrompt {
+  const cat = ABC_CATEGORIES[categoryId];
+  const low = suffix.toLowerCase();
+  const up = suffix.toUpperCase();
+  const display = low.length > 1 ? `-${low}` : up;
+  return {
+    id: `${categoryId}-ends-${up}`,
+    categoryId,
+    ruleType: "ends_with",
+    pattern: up,
+    badge: `-${up}`,
+    title:
+      low.length > 1
+        ? `${cat.label} berakhiran "${display}"`
+        : `${cat.label} berakhiran huruf "${up}"`,
+    ruleErrorText: `Jawaban harus berakhiran "${display}"!`,
+    placeholder: `Ketik ${cat.label} berakhiran "${display}"...`,
+  };
+}
+
+function containsPrompt(categoryId: AbcCategoryId, chunk: string): AbcPrompt {
+  const cat = ABC_CATEGORIES[categoryId];
+  const up = chunk.toUpperCase();
+  return {
+    id: `${categoryId}-contains-${up}`,
+    categoryId,
+    ruleType: "contains",
+    pattern: up,
+    badge: `*${up}*`,
+    title:
+      up.length > 1
+        ? `${cat.label} mengandung "${up}"`
+        : `${cat.label} mengandung huruf "${up}"`,
+    ruleErrorText: `Jawaban harus mengandung "${up}"!`,
+    placeholder: `Ketik ${cat.label} yang mengandung "${up}"...`,
+  };
+}
+
+function twoWordsPrompt(categoryId: AbcCategoryId): AbcPrompt {
+  const cat = ABC_CATEGORIES[categoryId];
+  return {
+    id: `${categoryId}-two-words`,
+    categoryId,
+    ruleType: "two_words",
+    pattern: "",
+    badge: "2 KATA",
+    title: `${cat.label} terdiri dari 2 kata`,
+    ruleErrorText: "Jawaban harus terdiri dari tepat 2 kata!",
+    placeholder: `Ketik ${cat.label} (2 kata)...`,
+  };
+}
+
+/**
+ * Curated prompts mixing classic starts-with and clever ends-with / contains / 2-word rules.
+ * Every prompt is verified by unit tests to have at least 8 distinct valid answers.
+ */
+export const ABC_PROMPTS: readonly AbcPrompt[] = [
+  // Classic starts_with prompts
+  startsWithPrompt("negara", "A"),
+  startsWithPrompt("negara", "B"),
+  startsWithPrompt("negara", "I"),
+  startsWithPrompt("negara", "K"),
+  startsWithPrompt("negara", "M"),
+  startsWithPrompt("negara", "P"),
+  startsWithPrompt("negara", "S"),
+
+  startsWithPrompt("kota", "B"),
+  startsWithPrompt("kota", "J"),
+  startsWithPrompt("kota", "K"),
+  startsWithPrompt("kota", "M"),
+  startsWithPrompt("kota", "P"),
+  startsWithPrompt("kota", "S"),
+  startsWithPrompt("kota", "T"),
+
+  startsWithPrompt("hewan", "A"),
+  startsWithPrompt("hewan", "B"),
+  startsWithPrompt("hewan", "G"),
+  startsWithPrompt("hewan", "K"),
+  startsWithPrompt("hewan", "L"),
+  startsWithPrompt("hewan", "M"),
+  startsWithPrompt("hewan", "P"),
+  startsWithPrompt("hewan", "S"),
+  startsWithPrompt("hewan", "T"),
+
+  startsWithPrompt("buah_sayur", "A"),
+  startsWithPrompt("buah_sayur", "B"),
+  startsWithPrompt("buah_sayur", "J"),
+  startsWithPrompt("buah_sayur", "K"),
+  startsWithPrompt("buah_sayur", "L"),
+  startsWithPrompt("buah_sayur", "M"),
+  startsWithPrompt("buah_sayur", "P"),
+  startsWithPrompt("buah_sayur", "S"),
+  startsWithPrompt("buah_sayur", "T"),
+
+  startsWithPrompt("makanan", "B"),
+  startsWithPrompt("makanan", "G"),
+  startsWithPrompt("makanan", "K"),
+  startsWithPrompt("makanan", "M"),
+  startsWithPrompt("makanan", "N"),
+  startsWithPrompt("makanan", "P"),
+  startsWithPrompt("makanan", "R"),
+  startsWithPrompt("makanan", "S"),
+  startsWithPrompt("makanan", "T"),
+
+  startsWithPrompt("benda", "B"),
+  startsWithPrompt("benda", "G"),
+  startsWithPrompt("benda", "K"),
+  startsWithPrompt("benda", "L"),
+  startsWithPrompt("benda", "M"),
+  startsWithPrompt("benda", "P"),
+  startsWithPrompt("benda", "S"),
+  startsWithPrompt("benda", "T"),
+
+  startsWithPrompt("profesi", "A"),
+  startsWithPrompt("profesi", "D"),
+  startsWithPrompt("profesi", "K"),
+  startsWithPrompt("profesi", "M"),
+  startsWithPrompt("profesi", "P"),
+  startsWithPrompt("profesi", "S"),
+
+  startsWithPrompt("olahraga", "B"),
+  startsWithPrompt("olahraga", "K"),
+  startsWithPrompt("olahraga", "L"),
+  startsWithPrompt("olahraga", "P"),
+  startsWithPrompt("olahraga", "S"),
+  startsWithPrompt("olahraga", "T"),
+
+  // Creative ends_with prompts
+  endsWithPrompt("negara", "ia"),
+  endsWithPrompt("negara", "an"),
+  endsWithPrompt("negara", "a"),
+  endsWithPrompt("kota", "a"),
+  endsWithPrompt("kota", "ng"),
+  endsWithPrompt("hewan", "a"),
+  endsWithPrompt("hewan", "g"),
+  endsWithPrompt("hewan", "k"),
+  endsWithPrompt("buah_sayur", "a"),
+  endsWithPrompt("buah_sayur", "g"),
+  endsWithPrompt("makanan", "a"),
+  endsWithPrompt("makanan", "n"),
+  endsWithPrompt("benda", "a"),
+  endsWithPrompt("benda", "k"),
+  endsWithPrompt("profesi", "an"),
+  endsWithPrompt("profesi", "r"),
+
+  // Creative contains prompts
+  containsPrompt("negara", "R"),
+  containsPrompt("kota", "NG"),
+  containsPrompt("hewan", "K"),
+  containsPrompt("makanan", "NG"),
+  containsPrompt("benda", "K"),
+  containsPrompt("profesi", "P"),
+
+  // Creative 2-word prompts
+  twoWordsPrompt("makanan"),
+  twoWordsPrompt("olahraga"),
+  twoWordsPrompt("buah_sayur"),
+];
+
+export const ABC_PROMPT_BY_ID = new Map<string, AbcPrompt>(
+  ABC_PROMPTS.map((p) => [p.id, p])
+);
+
+export function matchesPromptRule(
+  normalizedWord: string,
+  prompt: Pick<AbcPrompt, "ruleType" | "pattern">
+): boolean {
+  const pat = prompt.pattern.toLowerCase();
+  switch (prompt.ruleType) {
+    case "starts_with":
+      return normalizedWord.startsWith(pat);
+    case "ends_with":
+      return normalizedWord.endsWith(pat);
+    case "contains":
+      return normalizedWord.includes(pat);
+    case "two_words":
+      return normalizedWord.split(" ").filter(Boolean).length === 2;
+  }
+}
+
+export function getValidEntriesForPrompt(
+  prompt: Pick<AbcPrompt, "categoryId" | "ruleType" | "pattern">
+): AbcWordEntry[] {
+  const entries = ABC_DICTIONARY[prompt.categoryId] ?? [];
+  return entries.filter((entry) => {
+    const canon = normalizeAbcWord(entry.canonical);
+    if (matchesPromptRule(canon, prompt)) return true;
+    return Boolean(
+      entry.aliases?.some((a) => matchesPromptRule(normalizeAbcWord(a), prompt))
+    );
+  });
+}
+
+export type AbcMatchResult =
+  | { ok: true; canonical: string; canonicalKey: string; typoCorrected: boolean }
+  | { ok: false; reason: "EMPTY" | "RULE_MISMATCH" | "NOT_IN_DICTIONARY" };
+
+export function matchAbcAnswer(
+  prompt: Pick<AbcPrompt, "categoryId" | "ruleType" | "pattern">,
+  rawInput: string
+): AbcMatchResult {
+  const normalized = normalizeAbcWord(rawInput);
+  if (!normalized || normalized.length < 2) {
+    return { ok: false, reason: "EMPTY" };
+  }
+
+  if (!matchesPromptRule(normalized, prompt)) {
+    return { ok: false, reason: "RULE_MISMATCH" };
+  }
+
+  const candidates = getValidEntriesForPrompt(prompt);
+
+  // 1. Exact match on canonical or alias
+  for (const entry of candidates) {
+    const canonNorm = normalizeAbcWord(entry.canonical);
+    if (canonNorm === normalized) {
+      return {
+        ok: true,
+        canonical: entry.canonical,
+        canonicalKey: canonNorm,
+        typoCorrected: false,
+      };
+    }
+    if (entry.aliases) {
+      for (const alias of entry.aliases) {
+        if (normalizeAbcWord(alias) === normalized) {
+          return {
+            ok: true,
+            canonical: entry.canonical,
+            canonicalKey: canonNorm,
+            typoCorrected: false,
+          };
+        }
+      }
+    }
+  }
+
+  // 2. Mild typo tolerance (Levenshtein <= 1) for words >= 5 chars
+  if (normalized.length >= 5) {
+    for (const entry of candidates) {
+      const canonNorm = normalizeAbcWord(entry.canonical);
+      if (
+        matchesPromptRule(canonNorm, prompt) &&
+        canonNorm.length >= 5 &&
+        levenshtein(normalized, canonNorm) <= 1
+      ) {
+        return {
+          ok: true,
+          canonical: entry.canonical,
+          canonicalKey: canonNorm,
+          typoCorrected: true,
+        };
+      }
+      if (entry.aliases) {
+        for (const alias of entry.aliases) {
+          const aliasNorm = normalizeAbcWord(alias);
+          if (
+            matchesPromptRule(aliasNorm, prompt) &&
+            aliasNorm.length >= 5 &&
+            levenshtein(normalized, aliasNorm) <= 1
+          ) {
+            return {
+              ok: true,
+              canonical: entry.canonical,
+              canonicalKey: canonNorm,
+              typoCorrected: true,
+            };
+          }
+        }
+      }
+    }
+  }
+
+  return { ok: false, reason: "NOT_IN_DICTIONARY" };
+}
+
+export function getAbcTurnDurationMs(rallyCount: number): number {
+  if (rallyCount >= 10) return ABC_FAST_TURN_MS;
+  if (rallyCount >= 5) return ABC_MID_TURN_MS;
+  return ABC_BASE_TURN_MS;
+}
+
+/* -------------------------------------------------------------------------- */
+/*  ENGINE / VIEW / ACTION TYPES                                              */
+/* -------------------------------------------------------------------------- */
+
+export type Abc5DasarPhase = "PLAYING" | "ROUND_END" | "MATCH_END";
+
+export type Abc5DasarAction =
+  | { type: "SUBMIT_WORD"; word: string }
+  | { type: "SURRENDER_ROUND" }
+  | { type: "NEXT_ROUND" };
+
+export interface AbcPlayedWord {
+  word: string;
+  canonicalKey: string;
+  playerId: string;
+  typoCorrected: boolean;
+}
+
+export interface AbcRoundSummary {
+  roundNumber: number;
+  categoryId: AbcCategoryId;
+  promptTitle: string;
+  loserId: string;
+  winnerId: string;
+  reason: "TIMEOUT" | "SURRENDER" | "EXHAUSTED";
+  rallyCount: number;
+  sampleUnusedWords: string[];
+}
+
+export interface Abc5DasarView {
+  phase: Abc5DasarPhase;
+  roundNumber: number;
+  maxLives: number;
+  lives: Record<string, number>;
+  promptId: string;
+  categoryId: AbcCategoryId;
+  categoryLabel: string;
+  categoryHint: string;
+  ruleType: AbcRuleType;
+  pattern: string;
+  promptBadge: string;
+  promptTitle: string;
+  promptRuleError: string;
+  promptPlaceholder: string;
+  activePlayerId: string;
+  turnDeadlineAt: number | null;
+  turnDurationMs: number;
+  usedWords: AbcPlayedWord[];
+  longestRally: number;
+  totalWordsPlayed: Record<string, number>;
+  readyForNextRound: Record<string, boolean>;
+  lastRoundSummary: AbcRoundSummary | null;
+  winnerId: string | null;
+}

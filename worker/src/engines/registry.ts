@@ -1,5 +1,6 @@
 import type { GameMeta } from "@arcade-hub/shared";
 import type { IGameEngine } from "./IGameEngine.ts";
+import { abc5DasarEngine } from "./Abc5DasarEngine.ts";
 import { battleshipEngine } from "./BattleshipEngine.ts";
 import { haikyuuDraftEngine } from "./HaikyuuDraftEngine.ts";
 import { liarsDeckEngine } from "./LiarsDeckEngine.ts";
@@ -10,6 +11,7 @@ import { ularTanggaEngine } from "./UlarTanggaEngine.ts";
 import { unoNoMercyEngine } from "./UnoNoMercyEngine.ts";
 
 const engines = new Map<string, IGameEngine<any, any, any>>([
+  [abc5DasarEngine.id, abc5DasarEngine],
   [battleshipEngine.id, battleshipEngine],
   [haikyuuDraftEngine.id, haikyuuDraftEngine],
   [liarsDeckEngine.id, liarsDeckEngine],

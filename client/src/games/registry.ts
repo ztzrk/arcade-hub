@@ -6,6 +6,12 @@ export interface RegisteredGame extends GameMeta {
   Component: LazyExoticComponent<ComponentType<GameBoardProps>>;
 }
 
+const Abc5DasarBoard = lazy(() =>
+  import("./abc-5-dasar/Abc5DasarBoard").then((m) => ({
+    default: m.Abc5DasarBoard,
+  }))
+);
+
 const BattleshipBoard = lazy(() =>
   import("./battleship/BattleshipBoard").then((m) => ({
     default: m.BattleshipBoard,
@@ -55,6 +61,15 @@ const UnoNoMercyBoard = lazy(() =>
 );
 
 export const REGISTERED_GAMES: RegisteredGame[] = [
+  {
+    id: "abc-5-dasar",
+    name: "ABC 5 Dasar Rally",
+    tagline:
+      "Sebutkan kata sesuai kategori & huruf secara bergantian sebelum timer habis — 3 nyawa bertahan hidup!",
+    minPlayers: 2,
+    maxPlayers: 2,
+    Component: Abc5DasarBoard,
+  },
   {
     id: "battleship",
     name: "Battleship Taktis",

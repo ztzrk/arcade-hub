@@ -1,0 +1,201 @@
+import { describe, expect, it } from "vitest";
+import {
+  ABC_MAX_LIVES,
+  ABC_PROMPTS,
+  ABC_PROMPT_BY_ID,
+  getValidEntriesForPrompt,
+  matchAbcAnswer,
+} from "@arcade-hub/shared";
+import { Abc5DasarEngine, type Abc5DasarState } from "./Abc5DasarEngine.ts";
+import { EngineError } from "./IGameEngine.ts";
+
+describe("ABC 5 Dasar dictionary & multi-rule matching", () => {
+  it("ensures every curated prompt (starts_with, ends_with, contains, two_words) has at least 8 valid answers", () => {
+    expect(ABC_PROMPTS.length).toBeGreaterThanOrEqual(80);
+    for (const prompt of ABC_PROMPTS) {
+      const valid = getValidEntriesForPrompt(prompt);
+      expect(
+        valid.length,
+        `Prompt ${prompt.id} (${prompt.title}) only has ${valid.length} entries`
+      ).toBeGreaterThanOrEqual(8);
+    }
+  });
+
+  it("supports starts_with, ends_with (-ia), contains (NG), two_words, aliases, and mild typos", () => {
+    const negaraA = ABC_PROMPT_BY_ID.get("negara-starts-A")!;
+    expect(matchAbcAnswer(negaraA, "Argentina")).toMatchObject({
+      ok: true,
+      canonical: "Argentina",
+      typoCorrected: false,
+    });
+    expect(matchAbcAnswer(negaraA, "amerika")).toMatchObject({
+      ok: true,
+      canonical: "Amerika Serikat",
+      typoCorrected: false,
+    });
+    expect(matchAbcAnswer(negaraA, "Argntina")).toMatchObject({
+      ok: true,
+      canonical: "Argentina",
+      typoCorrected: true,
+    });
+    expect(matchAbcAnswer(negaraA, "Brasil")).toEqual({
+      ok: false,
+      reason: "RULE_MISMATCH",
+    });
+
+    // ends_with "-ia"
+    const negaraIa = ABC_PROMPT_BY_ID.get("negara-ends-IA")!;
+    expect(matchAbcAnswer(negaraIa, "Indonesia")).toMatchObject({
+      ok: true,
+      canonical: "Indonesia",
+    });
+    expect(matchAbcAnswer(negaraIa, "Malaysia")).toMatchObject({
+      ok: true,
+      canonical: "Malaysia",
+    });
+    expect(matchAbcAnswer(negaraIa, "Jepang")).toEqual({
+      ok: false,
+      reason: "RULE_MISMATCH",
+    });
+
+    // contains "NG"
+    const kotaNg = ABC_PROMPT_BY_ID.get("kota-contains-NG")!;
+    expect(matchAbcAnswer(kotaNg, "Bandung")).toMatchObject({
+      ok: true,
+      canonical: "Bandung",
+    });
+    expect(matchAbcAnswer(kotaNg, "Jakarta")).toEqual({
+      ok: false,
+      reason: "RULE_MISMATCH",
+    });
+
+    // two_words
+    const makanan2 = ABC_PROMPT_BY_ID.get("makanan-two-words")!;
+    expect(matchAbcAnswer(makanan2, "Nasi Goreng")).toMatchObject({
+      ok: true,
+      canonical: "Nasi Goreng",
+    });
+    expect(matchAbcAnswer(makanan2, "Bakso")).toEqual({
+      ok: false,
+      reason: "RULE_MISMATCH",
+    });
+  });
+});
+
+describe("Abc5DasarEngine", () => {
+  function createFixedPromptState(
+    promptId = "negara-ends-IA",
+    now = 1_000_000
+  ): {
+    engine: Abc5DasarEngine;
+    state: Abc5DasarState;
+  } {
+    const engine = new Abc5DasarEngine();
+    const base = engine.initState(["p1", "p2"], now);
+    const state: Abc5DasarState = {
+      ...base,
+      promptId,
+      usedPromptIds: [promptId],
+    };
+    return { engine, state };
+  }
+
+  it("alternates turns on valid words and rejects duplicates (including aliases)", () => {
+    const now = 1_000_000;
+    const { engine, state: init } = createFixedPromptState("negara-starts-A", now);
+    let state = init;
+
+    // p2 cannot act on p1's turn
+    expect(() =>
+      engine.handleAction(
+        state,
+        "p2",
+        { type: "SUBMIT_WORD", word: "Argentina" },
+        now + 1000
+      )
+    ).toThrow(EngineError);
+
+    // p1 plays "Amerika" -> canonical "Amerika Serikat", switches turn to p2
+    const r1 = engine.handleAction(
+      state,
+      "p1",
+      { type: "SUBMIT_WORD", word: "Amerika" },
+      now + 1000
+    );
+    state = r1.newState;
+    expect(state.activePlayerId).toBe("p2");
+    expect(state.usedWords).toHaveLength(1);
+    expect(state.usedWords[0]?.word).toBe("Amerika Serikat");
+
+    // p2 tries "Amerika Serikat" -> rejected as duplicate!
+    expect(() =>
+      engine.handleAction(
+        state,
+        "p2",
+        { type: "SUBMIT_WORD", word: "Amerika Serikat" },
+        now + 2000
+      )
+    ).toThrow(EngineError);
+
+    // p2 plays "Australia" -> accepted, switches back to p1
+    const r2 = engine.handleAction(
+      state,
+      "p2",
+      { type: "SUBMIT_WORD", word: "Australia" },
+      now + 2500
+    );
+    state = r2.newState;
+    expect(state.activePlayerId).toBe("p1");
+    expect(state.usedWords).toHaveLength(2);
+    expect(state.longestRally).toBe(2);
+  });
+
+  it("deducts a life on timeout, provides unused sample words, and ends match at 0 lives", () => {
+    let now = 2_000_000;
+    const { engine, state: init } = createFixedPromptState("negara-ends-IA", now);
+    let state = init;
+
+    const deadline = engine.getNextTimeoutAt(state)!;
+    expect(deadline).toBeGreaterThan(now);
+
+    const t1 = engine.handleTimeout(state, deadline + 50);
+    expect(t1).not.toBeNull();
+    state = t1!.newState;
+    expect(state.phase).toBe("ROUND_END");
+    expect(state.lives["p1"]).toBe(ABC_MAX_LIVES - 1);
+    expect(state.lives["p2"]).toBe(ABC_MAX_LIVES);
+    expect(state.lastRoundSummary?.reason).toBe("TIMEOUT");
+    expect(state.lastRoundSummary?.promptTitle).toBe('Negara berakhiran "-ia"');
+    expect(state.lastRoundSummary?.sampleUnusedWords.length).toBeGreaterThan(0);
+
+    // Both ready -> Round 2 (loser p1 starts)
+    now += 20_000;
+    state = engine.handleAction(state, "p1", { type: "NEXT_ROUND" }, now).newState;
+    expect(state.phase).toBe("ROUND_END");
+    state = engine.handleAction(state, "p2", { type: "NEXT_ROUND" }, now).newState;
+    expect(state.phase).toBe("PLAYING");
+    expect(state.roundNumber).toBe(2);
+    expect(state.activePlayerId).toBe("p1");
+
+    // Round 2: p1 surrenders -> 1 life left
+    state = engine.handleAction(state, "p1", { type: "SURRENDER_ROUND" }, now + 1000).newState;
+    expect(state.phase).toBe("ROUND_END");
+    expect(state.lives["p1"]).toBe(1);
+
+    // Round 3: both ready, then p1 surrenders -> 0 lives -> MATCH_END, p2 wins!
+    now += 10_000;
+    state = engine.handleAction(state, "p1", { type: "NEXT_ROUND" }, now).newState;
+    state = engine.handleAction(state, "p2", { type: "NEXT_ROUND" }, now).newState;
+    const finalRes = engine.handleAction(
+      state,
+      "p1",
+      { type: "SURRENDER_ROUND" },
+      now + 1000
+    );
+    state = finalRes.newState;
+    expect(state.phase).toBe("MATCH_END");
+    expect(state.lives["p1"]).toBe(0);
+    expect(state.winnerId).toBe("p2");
+    expect(finalRes.matchWinnerId).toBe("p2");
+  });
+});
