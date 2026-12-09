@@ -25,6 +25,12 @@ const Koneksi4x4Board = lazy(() =>
   }))
 );
 
+const JalurAngkaBoard = lazy(() =>
+  import("./jalur-angka/JalurAngkaBoard").then((m) => ({
+    default: m.JalurAngkaBoard,
+  }))
+);
+
 export const REGISTERED_SOLO_GAMES: RegisteredSoloGame[] = [
   {
     id: "karasuno-haruko",
@@ -43,6 +49,15 @@ export const REGISTERED_SOLO_GAMES: RegisteredSoloGame[] = [
     badge: "SOLO • DAILY PUZZLE",
     accentColor: "#d4a24c",
     Component: Koneksi4x4Board,
+  },
+  {
+    id: "jalur-angka",
+    name: "Jalur Angka",
+    tagline:
+      "Tarik 1 jalur menyambung 1→2→3... mengisi seluruh kotak papan tanpa menabrak dinding pemisah.",
+    badge: "SOLO • DAILY PUZZLE",
+    accentColor: "#34d399",
+    Component: JalurAngkaBoard,
   },
 ];
 

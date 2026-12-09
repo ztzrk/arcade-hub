@@ -4,6 +4,7 @@ export * from "./brankasTerkutuk.ts";
 export * from "./haikyuuHaruko.ts";
 export * from "./haikyuuDraft.ts";
 export * from "./koneksi4x4.ts";
+export * from "./jalurAngka.ts";
 export * from "./battleship.ts";
 export * from "./ularTangga.ts";
 export * from "./unoNoMercy.ts";
