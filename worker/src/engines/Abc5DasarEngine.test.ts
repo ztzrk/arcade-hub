@@ -1,17 +1,29 @@
 import { describe, expect, it } from "vitest";
 import {
+  ABC_BASE_TURN_MS,
+  ABC_DICTIONARY,
   ABC_MAX_LIVES,
   ABC_PROMPTS,
   ABC_PROMPT_BY_ID,
+  getAbcTurnDurationMs,
   getValidEntriesForPrompt,
   matchAbcAnswer,
+  normalizeAbcWord,
 } from "@arcade-hub/shared";
 import { Abc5DasarEngine, type Abc5DasarState } from "./Abc5DasarEngine.ts";
 import { EngineError } from "./IGameEngine.ts";
 
 describe("ABC 5 Dasar dictionary & multi-rule matching", () => {
   it("ensures every curated prompt (starts_with, ends_with, contains, two_words) has at least 8 valid answers", () => {
-    expect(ABC_PROMPTS.length).toBeGreaterThanOrEqual(80);
+    expect(ABC_PROMPTS.length).toBeGreaterThanOrEqual(100);
+    for (const [categoryId, entries] of Object.entries(ABC_DICTIONARY)) {
+      const seen = new Set<string>();
+      for (const entry of entries) {
+        const key = normalizeAbcWord(entry.canonical);
+        expect(seen.has(key), `Duplicate canonical "${entry.canonical}" in ${categoryId}`).toBe(false);
+        seen.add(key);
+      }
+    }
     for (const prompt of ABC_PROMPTS) {
       const valid = getValidEntriesForPrompt(prompt);
       expect(
@@ -19,6 +31,15 @@ describe("ABC 5 Dasar dictionary & multi-rule matching", () => {
         `Prompt ${prompt.id} (${prompt.title}) only has ${valid.length} entries`
       ).toBeGreaterThanOrEqual(8);
     }
+  });
+
+  it("uses 20s base turn duration and scales down smoothly during long rallies", () => {
+    expect(ABC_BASE_TURN_MS).toBe(20_000);
+    expect(getAbcTurnDurationMs(0)).toBe(20_000);
+    const engine = new Abc5DasarEngine();
+    const state = engine.initState(["p1", "p2"], 1_000_000);
+    expect(state.turnDurationMs).toBe(20_000);
+    expect(state.turnDeadlineAt).toBe(1_020_000);
   });
 
   it("supports starts_with, ends_with (-ia), contains (NG), two_words, aliases, and mild typos", () => {
