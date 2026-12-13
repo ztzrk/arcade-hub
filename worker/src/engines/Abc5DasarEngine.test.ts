@@ -90,15 +90,44 @@ describe("ABC 5 Dasar dictionary & multi-rule matching", () => {
       reason: "RULE_MISMATCH",
     });
 
-    // two_words
+    // two_words & transposition / multi-char typo auto-correction
     const makanan2 = ABC_PROMPT_BY_ID.get("makanan-two-words")!;
     expect(matchAbcAnswer(makanan2, "Nasi Goreng")).toMatchObject({
       ok: true,
       canonical: "Nasi Goreng",
+      typoCorrected: false,
+    });
+    expect(matchAbcAnswer(makanan2, "nasi groeng")).toMatchObject({
+      ok: true,
+      canonical: "Nasi Goreng",
+      typoCorrected: true,
+    });
+    expect(matchAbcAnswer(makanan2, "nasi groeg")).toMatchObject({
+      ok: true,
+      canonical: "Nasi Goreng",
+      typoCorrected: true,
+    });
+    expect(matchAbcAnswer(makanan2, "nasigoreng")).toMatchObject({
+      ok: true,
+      canonical: "Nasi Goreng",
+      typoCorrected: true,
     });
     expect(matchAbcAnswer(makanan2, "Bakso")).toEqual({
       ok: false,
       reason: "RULE_MISMATCH",
+    });
+
+    // Transposition recovery on ends_with and 5-char words
+    expect(matchAbcAnswer(negaraIa, "Indonesai")).toMatchObject({
+      ok: true,
+      canonical: "Indonesia",
+      typoCorrected: true,
+    });
+    const makananB = ABC_PROMPT_BY_ID.get("makanan-starts-B")!;
+    expect(matchAbcAnswer(makananB, "bkaso")).toMatchObject({
+      ok: true,
+      canonical: "Bakso",
+      typoCorrected: true,
     });
   });
 });

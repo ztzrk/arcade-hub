@@ -1659,21 +1659,53 @@ export function normalizeAbcWord(input: string): string {
     .trim();
 }
 
-function levenshtein(a: string, b: string): number {
+function damerauLevenshtein(a: string, b: string): number {
   if (a === b) return 0;
-  if (Math.abs(a.length - b.length) > 1) return 2;
-  const dp: number[] = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) {
-    let prev = dp[0]!;
-    dp[0] = i;
-    for (let j = 1; j <= b.length; j++) {
-      const temp = dp[j]!;
+  const m = a.length;
+  const n = b.length;
+  if (m === 0) return n;
+  if (n === 0) return m;
+
+  const dp: number[][] = Array.from({ length: m + 1 }, () =>
+    Array<number>(n + 1).fill(0)
+  );
+  for (let i = 0; i <= m; i++) dp[i]![0] = i;
+  for (let j = 0; j <= n; j++) dp[0]![j] = j;
+
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
       const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      dp[j] = Math.min(dp[j]! + 1, dp[j - 1]! + 1, prev + cost);
-      prev = temp;
+      let best = Math.min(
+        dp[i - 1]![j]! + 1,
+        dp[i]![j - 1]! + 1,
+        dp[i - 1]![j - 1]! + cost
+      );
+      if (
+        i > 1 &&
+        j > 1 &&
+        a[i - 1] === b[j - 2] &&
+        a[i - 2] === b[j - 1]
+      ) {
+        best = Math.min(best, dp[i - 2]![j - 2]! + 1);
+      }
+      dp[i]![j] = best;
     }
   }
-  return dp[b.length]!;
+  return dp[m]![n]!;
+}
+
+function getMaxTypoDistance(aLen: number, bLen: number): number {
+  const minLen = Math.min(aLen, bLen);
+  if (minLen < 5) return 0;
+  if (minLen >= 9) return 2;
+  return 1;
+}
+
+function commonPrefixLength(a: string, b: string): number {
+  const limit = Math.min(a.length, b.length);
+  let idx = 0;
+  while (idx < limit && a[idx] === b[idx]) idx++;
+  return idx;
 }
 
 function startsWithPrompt(categoryId: AbcCategoryId, letter: string): AbcPrompt {
@@ -1905,6 +1937,83 @@ export type AbcMatchResult =
   | { ok: true; canonical: string; canonicalKey: string; typoCorrected: boolean }
   | { ok: false; reason: "EMPTY" | "RULE_MISMATCH" | "NOT_IN_DICTIONARY" };
 
+function findBestTypoMatch(
+  normalized: string,
+  prompt: Pick<AbcPrompt, "categoryId" | "ruleType" | "pattern">,
+  candidates: readonly AbcWordEntry[]
+): AbcMatchResult | null {
+  if (normalized.length < 5) return null;
+
+  let bestMatch: {
+    entry: AbcWordEntry;
+    canonNorm: string;
+    distance: number;
+    isAlias: boolean;
+    lenDiff: number;
+    prefixLen: number;
+  } | null = null;
+
+  const consider = (
+    entry: AbcWordEntry,
+    canonNorm: string,
+    targetNorm: string,
+    isAlias: boolean
+  ) => {
+    if (!matchesPromptRule(targetNorm, prompt)) return;
+    const maxDist = getMaxTypoDistance(normalized.length, targetNorm.length);
+    if (maxDist === 0 || Math.abs(normalized.length - targetNorm.length) > maxDist) {
+      return;
+    }
+    const distance = damerauLevenshtein(normalized, targetNorm);
+    if (distance > maxDist) return;
+
+    const lenDiff = Math.abs(normalized.length - targetNorm.length);
+    const prefixLen = commonPrefixLength(normalized, targetNorm);
+
+    if (
+      !bestMatch ||
+      distance < bestMatch.distance ||
+      (distance === bestMatch.distance && !isAlias && bestMatch.isAlias) ||
+      (distance === bestMatch.distance &&
+        isAlias === bestMatch.isAlias &&
+        (lenDiff < bestMatch.lenDiff ||
+          (lenDiff === bestMatch.lenDiff && prefixLen > bestMatch.prefixLen)))
+    ) {
+      bestMatch = { entry, canonNorm, distance, isAlias, lenDiff, prefixLen };
+    }
+  };
+
+  for (const entry of candidates) {
+    const canonNorm = normalizeAbcWord(entry.canonical);
+    consider(entry, canonNorm, canonNorm, false);
+    if (entry.aliases) {
+      for (const alias of entry.aliases) {
+        consider(entry, canonNorm, normalizeAbcWord(alias), true);
+      }
+    }
+  }
+
+  if (!bestMatch) return null;
+  const chosen: { entry: AbcWordEntry; canonNorm: string } = bestMatch;
+  return {
+    ok: true,
+    canonical: chosen.entry.canonical,
+    canonicalKey: chosen.canonNorm,
+    typoCorrected: true,
+  };
+}
+
+function isExactInCategory(categoryId: AbcCategoryId, normalized: string): boolean {
+  const entries = ABC_DICTIONARY[categoryId] ?? [];
+  for (const entry of entries) {
+    if (normalizeAbcWord(entry.canonical) === normalized) return true;
+    if (entry.aliases?.some((a) => normalizeAbcWord(a) === normalized)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function matchAbcAnswer(
   prompt: Pick<AbcPrompt, "categoryId" | "ruleType" | "pattern">,
   rawInput: string
@@ -1914,11 +2023,20 @@ export function matchAbcAnswer(
     return { ok: false, reason: "EMPTY" };
   }
 
+  const candidates = getValidEntriesForPrompt(prompt);
+
   if (!matchesPromptRule(normalized, prompt)) {
+    // Allow typo recovery for non-starts_with rules (e.g. "Indonesai" for -ia, "nasigoreng" for 2-kata)
+    // as long as the input isn't already an exact wrong-rule word in the category.
+    if (
+      prompt.ruleType !== "starts_with" &&
+      !isExactInCategory(prompt.categoryId, normalized)
+    ) {
+      const recovered = findBestTypoMatch(normalized, prompt, candidates);
+      if (recovered) return recovered;
+    }
     return { ok: false, reason: "RULE_MISMATCH" };
   }
-
-  const candidates = getValidEntriesForPrompt(prompt);
 
   // 1. Exact match on canonical or alias
   for (const entry of candidates) {
@@ -1945,41 +2063,9 @@ export function matchAbcAnswer(
     }
   }
 
-  // 2. Mild typo tolerance (Levenshtein <= 1) for words >= 5 chars
-  if (normalized.length >= 5) {
-    for (const entry of candidates) {
-      const canonNorm = normalizeAbcWord(entry.canonical);
-      if (
-        matchesPromptRule(canonNorm, prompt) &&
-        canonNorm.length >= 5 &&
-        levenshtein(normalized, canonNorm) <= 1
-      ) {
-        return {
-          ok: true,
-          canonical: entry.canonical,
-          canonicalKey: canonNorm,
-          typoCorrected: true,
-        };
-      }
-      if (entry.aliases) {
-        for (const alias of entry.aliases) {
-          const aliasNorm = normalizeAbcWord(alias);
-          if (
-            matchesPromptRule(aliasNorm, prompt) &&
-            aliasNorm.length >= 5 &&
-            levenshtein(normalized, aliasNorm) <= 1
-          ) {
-            return {
-              ok: true,
-              canonical: entry.canonical,
-              canonicalKey: canonNorm,
-              typoCorrected: true,
-            };
-          }
-        }
-      }
-    }
-  }
+  // 2. Typo auto-correction (Damerau-Levenshtein: 1 edit for 5-8 chars, up to 2 edits for 9+ chars)
+  const typoMatch = findBestTypoMatch(normalized, prompt, candidates);
+  if (typoMatch) return typoMatch;
 
   return { ok: false, reason: "NOT_IN_DICTIONARY" };
 }

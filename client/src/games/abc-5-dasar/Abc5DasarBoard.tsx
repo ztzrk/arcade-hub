@@ -441,6 +441,14 @@ export function Abc5DasarBoard({
                         }`}
                       >
                         <span className="font-semibold">{item.word}</span>
+                        {item.typoCorrected && (
+                          <span
+                            className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide opacity-80"
+                            title="Typo dikoreksi otomatis"
+                          >
+                            koreksi
+                          </span>
+                        )}
                         <span className="text-[10px] opacity-65">
                           • {isMine ? "Kamu" : opponent?.name ?? "Lawan"}
                         </span>
