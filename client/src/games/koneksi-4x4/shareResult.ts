@@ -107,6 +107,25 @@ function drawRoundedRect(
   ctx.closePath();
 }
 
+function fillFittedText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  maxWidth: number,
+  makeFont: (sizePx: number) => string,
+  startSizePx: number,
+  minSizePx: number
+): void {
+  let size = startSizePx;
+  ctx.font = makeFont(size);
+  while (size > minSizePx && ctx.measureText(text).width > maxWidth) {
+    size -= 1;
+    ctx.font = makeFont(size);
+  }
+  ctx.fillText(text, x, y, maxWidth);
+}
+
 export function downloadKoneksiResultCard(
   params: ShareKoneksiParams,
   verificationCode: string
@@ -143,20 +162,29 @@ export function downloadKoneksiResultCard(
   );
 
   ctx.fillStyle = "#ebe5d8";
-  ctx.font = "700 44px 'Fraunces', Georgia, serif";
   const headline = params.won
     ? params.mistakesUsed === 0
       ? "SEMPURNA TANPA SALAH"
       : "PUZZLE TERPECAHKAN"
     : "NYAWA HABIS";
-  ctx.fillText(headline, 68, 142);
+  fillFittedText(
+    ctx,
+    headline,
+    68,
+    142,
+    676,
+    (sz) => `700 ${sz}px 'Fraunces', Georgia, serif`,
+    44,
+    28
+  );
 
   ctx.fillStyle = params.won ? "#34d399" : "#f87171";
   ctx.font = "600 20px 'DM Sans', system-ui, sans-serif";
   ctx.fillText(
     `Puzzle #${params.puzzle.id} (${params.puzzle.date}) • ${solvedCount}/4 Kategori`,
     68,
-    178
+    178,
+    676
   );
 
   // Verified stamp
@@ -214,8 +242,16 @@ export function downloadKoneksiResultCard(
     ctx.fillText(box.label, x + 20, boxY + 30);
 
     ctx.fillStyle = box.color;
-    ctx.font = "700 32px 'JetBrains Mono', monospace";
-    ctx.fillText(box.value, x + 20, boxY + 72);
+    fillFittedText(
+      ctx,
+      box.value,
+      x + 20,
+      boxY + 72,
+      boxW - 40,
+      (sz) => `700 ${sz}px 'JetBrains Mono', monospace`,
+      32,
+      20
+    );
   });
 
   // 4 Categories block on left, Guess color matrix on right
@@ -233,11 +269,27 @@ export function downloadKoneksiResultCard(
     ctx.fill();
 
     ctx.fillStyle = meta.textHex;
-    ctx.font = "700 18px 'DM Sans', system-ui, sans-serif";
-    ctx.fillText(group.category, 86, rowY + 29);
+    fillFittedText(
+      ctx,
+      group.category,
+      86,
+      rowY + 29,
+      550,
+      (sz) => `700 ${sz}px 'DM Sans', system-ui, sans-serif`,
+      18,
+      12
+    );
 
-    ctx.font = "600 14px 'JetBrains Mono', monospace";
-    ctx.fillText(group.words.join(" • "), 86, rowY + 53);
+    fillFittedText(
+      ctx,
+      group.words.join(" • "),
+      86,
+      rowY + 53,
+      550,
+      (sz) => `600 ${sz}px 'JetBrains Mono', monospace`,
+      14,
+      10
+    );
   });
 
   // Guess color tiles on right

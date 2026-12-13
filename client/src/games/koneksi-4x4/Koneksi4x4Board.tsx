@@ -82,7 +82,7 @@ function getWordTileTextSize(word: string): string {
     0,
     ...word.split(/\s+/).map((part) => part.length)
   );
-  if (longestChunk >= 11 || word.length >= 14) {
+  if (longestChunk >= 10 || word.length >= 13) {
     return "text-[10px] sm:text-xs leading-tight";
   }
   if (longestChunk >= 8 || word.length >= 10) {
@@ -590,7 +590,7 @@ export function Koneksi4x4Board({ onExit }: Koneksi4x4BoardProps) {
                   <Calendar className="h-3.5 w-3.5" />
                   DAILY CHALLENGE
                 </span>
-                <span className="font-mono-tabular text-xs text-[#9c9689]">
+                <span className="font-mono-tabular shrink-0 whitespace-nowrap text-xs text-[#9c9689]">
                   {dailyKey}
                 </span>
               </div>
@@ -651,7 +651,7 @@ export function Koneksi4x4Board({ onExit }: Koneksi4x4BoardProps) {
                 belum kamu pecahkan.
               </p>
 
-              <div className="mt-4 grid grid-cols-4 gap-1.5">
+              <div className="mt-4 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
                 {([1, 2, 3, 4] as KoneksiLevel[]).map((lv) => {
                   const meta = KONEKSI_LEVEL_META[lv];
                   return (
@@ -875,7 +875,7 @@ export function Koneksi4x4Board({ onExit }: Koneksi4x4BoardProps) {
                   type="button"
                   onClick={() => toggleWord(word)}
                   disabled={gameStatus !== "PLAYING"}
-                  className={`flex min-h-[60px] sm:min-h-[72px] items-center justify-center rounded-xl border px-1.5 py-2 text-center font-bold uppercase break-words transition-all select-none cursor-pointer ${getWordTileTextSize(
+                  className={`flex min-h-[60px] sm:min-h-[72px] items-center justify-center rounded-xl border px-1.5 py-2 text-center font-bold uppercase break-words [overflow-wrap:anywhere] transition-all select-none cursor-pointer ${getWordTileTextSize(
                     word
                   )} ${
                     isSelected
@@ -969,8 +969,8 @@ export function Koneksi4x4Board({ onExit }: Koneksi4x4BoardProps) {
     <div className="mx-auto max-w-2xl px-3.5 py-6 sm:px-5 sm:py-10">
       <div className="rounded-2xl border border-white/12 bg-[#161714] p-5 sm:p-7">
         {/* Header */}
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/10 pb-4">
-          <div>
+        <div className="flex flex-col gap-3 border-b border-white/10 pb-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
             <p className="font-mono-tabular text-xs font-semibold text-[#d4a24c]">
               {runMode === "daily"
                 ? `DAILY CHALLENGE • ${dailyKey}`
@@ -989,7 +989,7 @@ export function Koneksi4x4Board({ onExit }: Koneksi4x4BoardProps) {
             </p>
           </div>
 
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/12 px-3 py-1 font-mono-tabular text-[11px] font-semibold text-emerald-300">
+          <span className="inline-flex shrink-0 self-start items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/12 px-3 py-1 font-mono-tabular text-[11px] font-semibold text-emerald-300">
             <BadgeCheck className="h-3.5 w-3.5" />
             {verificationCode}
           </span>
@@ -1018,31 +1018,31 @@ export function Koneksi4x4Board({ onExit }: Koneksi4x4BoardProps) {
         {/* Quick stats + Emoji grid */}
         <div className="mt-5 grid gap-4 sm:grid-cols-[1fr_auto]">
           <div className="grid grid-cols-3 gap-2">
-            <div className="rounded-lg border border-white/10 bg-[#111210] p-3 text-center">
+            <div className="min-w-0 rounded-lg border border-white/10 bg-[#111210] p-2.5 text-center sm:p-3">
               <span className="block text-[10px] text-[#9c9689]">Sisa Nyawa</span>
-              <span className="font-mono-tabular mt-0.5 block text-xl font-bold text-[#ebe5d8]">
+              <span className="font-mono-tabular mt-0.5 block text-lg font-bold text-[#ebe5d8] sm:text-xl">
                 {mistakesRemaining}/{KONEKSI_MAX_MISTAKES}
               </span>
             </div>
-            <div className="rounded-lg border border-white/10 bg-[#111210] p-3 text-center">
+            <div className="min-w-0 rounded-lg border border-white/10 bg-[#111210] p-2.5 text-center sm:p-3">
               <span className="block text-[10px] text-[#9c9689]">Tebakan</span>
-              <span className="font-mono-tabular mt-0.5 block text-xl font-bold text-[#d4a24c]">
+              <span className="font-mono-tabular mt-0.5 block text-lg font-bold text-[#d4a24c] sm:text-xl">
                 {guesses.length}x
               </span>
             </div>
-            <div className="rounded-lg border border-white/10 bg-[#111210] p-3 text-center">
+            <div className="min-w-0 rounded-lg border border-white/10 bg-[#111210] p-2.5 text-center sm:p-3">
               <span className="block text-[10px] text-[#9c9689]">Daily Streak</span>
-              <span className="font-mono-tabular mt-0.5 block text-xl font-bold text-[#f97316]">
+              <span className="font-mono-tabular mt-0.5 block text-lg font-bold text-[#f97316] sm:text-xl">
                 {activeStreak}
               </span>
             </div>
           </div>
 
-          <div className="flex flex-col items-center justify-center rounded-lg border border-white/10 bg-[#111210] px-4 py-2.5">
-            <span className="mb-1 text-[10px] font-medium text-[#9c9689]">
+          <div className="flex min-w-0 flex-col items-center justify-center rounded-lg border border-white/10 bg-[#111210] px-4 py-2.5">
+            <span className="mb-1.5 text-[10px] font-medium text-[#9c9689]">
               POLA TEBAKAN
             </span>
-            <div className="space-y-0.5 font-mono-tabular text-base leading-tight tracking-wider">
+            <div className="space-y-1 font-mono-tabular text-base leading-normal tracking-wider">
               {emojiRows.map((row, idx) => (
                 <div key={idx}>{row}</div>
               ))}
@@ -1065,11 +1065,11 @@ export function Koneksi4x4Board({ onExit }: Koneksi4x4BoardProps) {
                   opacity: won || wasSolvedByPlayer ? 1 : 0.88,
                 }}
               >
-                <p className="text-xs font-extrabold uppercase tracking-wide sm:text-sm">
+                <p className="break-words [overflow-wrap:anywhere] text-xs font-extrabold uppercase tracking-wide sm:text-sm">
                   {group.category}
                   {!won && !wasSolvedByPlayer ? " (Belum Tertebak)" : ""}
                 </p>
-                <p className="font-mono-tabular mt-0.5 text-[11px] font-semibold sm:text-xs">
+                <p className="font-mono-tabular mt-0.5 break-words [overflow-wrap:anywhere] text-[11px] font-semibold sm:text-xs">
                   {group.words.join(", ")}
                 </p>
               </div>
@@ -1078,20 +1078,20 @@ export function Koneksi4x4Board({ onExit }: Koneksi4x4BoardProps) {
         </div>
 
         {/* Share & Replay Actions */}
-        <div className="mt-6 flex flex-wrap items-center gap-2.5 border-t border-white/10 pt-5">
+        <div className="mt-6 flex flex-col gap-2.5 border-t border-white/10 pt-5 sm:flex-row sm:items-center">
           <button
             type="button"
             onClick={handleCopyShare}
-            className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-lg bg-[#d4a24c] px-4 py-2.5 text-xs font-bold text-[#111210] hover:bg-[#e1b35f] transition-colors cursor-pointer"
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#d4a24c] px-4 py-2.5 text-xs font-bold text-[#111210] hover:bg-[#e1b35f] transition-colors cursor-pointer sm:flex-1"
           >
             {copiedShare ? (
               <>
-                <Check className="h-4 w-4" />
+                <Check className="h-4 w-4 shrink-0" />
                 Tersalin untuk WA!
               </>
             ) : (
               <>
-                <MessageCircle className="h-4 w-4" />
+                <MessageCircle className="h-4 w-4 shrink-0" />
                 Salin Hasil WhatsApp
               </>
             )}
@@ -1100,40 +1100,42 @@ export function Koneksi4x4Board({ onExit }: Koneksi4x4BoardProps) {
           <button
             type="button"
             onClick={handleDownloadCard}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-white/15 bg-[#20221d] px-4 py-2.5 text-xs font-semibold text-[#ebe5d8] hover:border-white/30 cursor-pointer"
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-white/15 bg-[#20221d] px-4 py-2.5 text-xs font-semibold text-[#ebe5d8] hover:border-white/30 cursor-pointer sm:w-auto"
           >
-            <Download className="h-4 w-4 text-[#d4a24c]" />
+            <Download className="h-4 w-4 shrink-0 text-[#d4a24c]" />
             Kartu PNG
           </button>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-2.5">
+        <div className="mt-3 flex flex-col gap-2.5 sm:flex-row sm:items-center">
           <button
             type="button"
             onClick={startFreeRun}
-            className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-lg border border-white/12 bg-[#141512] px-4 py-2 text-xs font-semibold text-[#ebe5d8] hover:border-white/25 cursor-pointer"
+            className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg border border-white/12 bg-[#141512] px-4 py-2 text-xs font-semibold text-[#ebe5d8] hover:border-white/25 cursor-pointer sm:flex-1"
           >
-            <RotateCcw className="h-3.5 w-3.5 text-[#34d399]" />
+            <RotateCcw className="h-3.5 w-3.5 shrink-0 text-[#34d399]" />
             Main Free Play Baru
           </button>
 
-          <button
-            type="button"
-            onClick={() => setPhase("SETUP")}
-            className="inline-flex min-h-[42px] items-center justify-center rounded-lg border border-white/12 bg-[#141512] px-4 py-2 text-xs font-medium text-[#9c9689] hover:text-[#ebe5d8] cursor-pointer"
-          >
-            Menu Koneksi
-          </button>
-
-          {onExit && (
+          <div className={`grid gap-2.5 sm:flex sm:items-center ${onExit ? "grid-cols-2" : "grid-cols-1"}`}>
             <button
               type="button"
-              onClick={onExit}
+              onClick={() => setPhase("SETUP")}
               className="inline-flex min-h-[42px] items-center justify-center rounded-lg border border-white/12 bg-[#141512] px-4 py-2 text-xs font-medium text-[#9c9689] hover:text-[#ebe5d8] cursor-pointer"
             >
-              Keluar
+              Menu Koneksi
             </button>
-          )}
+
+            {onExit && (
+              <button
+                type="button"
+                onClick={onExit}
+                className="inline-flex min-h-[42px] items-center justify-center rounded-lg border border-white/12 bg-[#141512] px-4 py-2 text-xs font-medium text-[#9c9689] hover:text-[#ebe5d8] cursor-pointer"
+              >
+                Keluar
+              </button>
+            )}
+          </div>
         </div>
       </div>
 

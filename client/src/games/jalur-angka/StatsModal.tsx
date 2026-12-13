@@ -43,29 +43,29 @@ export function StatsModal({
           </button>
         </div>
 
-        <div className="mt-4 grid grid-cols-4 gap-2">
-          <div className="rounded-lg border border-white/10 bg-[#111210] p-2.5 text-center">
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="min-w-0 rounded-lg border border-white/10 bg-[#111210] p-2.5 text-center">
             <span className="block text-[10px] text-[#9c9689]">Selesai</span>
             <span className="font-mono-tabular text-lg font-bold text-emerald-400">
               {collection.wins}
             </span>
           </div>
-          <div className="rounded-lg border border-white/10 bg-[#111210] p-2.5 text-center">
+          <div className="min-w-0 rounded-lg border border-white/10 bg-[#111210] p-2.5 text-center">
             <span className="block text-[10px] text-[#9c9689]">Tanpa Hint</span>
             <span className="font-mono-tabular text-lg font-bold text-[#d4a24c]">
               {collection.noHintWins}
             </span>
           </div>
-          <div className="rounded-lg border border-white/10 bg-[#111210] p-2.5 text-center">
+          <div className="min-w-0 rounded-lg border border-white/10 bg-[#111210] p-2.5 text-center">
             <span className="flex items-center justify-center gap-1 text-[10px] text-[#9c9689]">
-              <Flame className="h-3 w-3 text-[#f97316]" />
+              <Flame className="h-3 w-3 shrink-0 text-[#f97316]" />
               Streak
             </span>
             <span className="font-mono-tabular text-lg font-bold text-[#f97316]">
               {activeStreak}
             </span>
           </div>
-          <div className="rounded-lg border border-white/10 bg-[#111210] p-2.5 text-center">
+          <div className="min-w-0 rounded-lg border border-white/10 bg-[#111210] p-2.5 text-center">
             <span className="block text-[10px] text-[#9c9689]">Max Streak</span>
             <span className="font-mono-tabular text-lg font-bold text-[#ebe5d8]">
               {collection.maxDailyStreak}

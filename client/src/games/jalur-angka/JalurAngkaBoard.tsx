@@ -469,7 +469,10 @@ export function JalurAngkaBoard({ onExit }: JalurAngkaBoardProps) {
     });
   }, [puzzle]);
 
-  // Precompute polyline points for current path
+  // Precompute polyline points for current path (or full solution on summary)
+  const solvedDisplayPath =
+    path.length === puzzle.size * puzzle.size ? path : puzzle.solutionPath;
+
   const pathPoints = useMemo(() => {
     const s = puzzle.size;
     return path
@@ -480,6 +483,17 @@ export function JalurAngkaBoard({ onExit }: JalurAngkaBoardProps) {
       })
       .join(" ");
   }, [path, puzzle.size]);
+
+  const solvedPathPoints = useMemo(() => {
+    const s = puzzle.size;
+    return solvedDisplayPath
+      .map((idx) => {
+        const r = Math.floor(idx / s);
+        const c = idx % s;
+        return `${c * 100 + 50},${r * 100 + 50}`;
+      })
+      .join(" ");
+  }, [solvedDisplayPath, puzzle.size]);
 
   /* ------------------------------------------------------------------------ */
   /*  SETUP VIEW                                                              */
@@ -558,7 +572,7 @@ export function JalurAngkaBoard({ onExit }: JalurAngkaBoardProps) {
                   <Calendar className="h-3.5 w-3.5" />
                   DAILY CHALLENGE • 6×6
                 </span>
-                <span className="font-mono-tabular text-xs text-[#9c9689]">
+                <span className="font-mono-tabular shrink-0 whitespace-nowrap text-xs text-[#9c9689]">
                   {dailyKey}
                 </span>
               </div>
@@ -942,8 +956,8 @@ export function JalurAngkaBoard({ onExit }: JalurAngkaBoardProps) {
   return (
     <div className="mx-auto max-w-2xl px-3.5 py-6 sm:px-5 sm:py-10">
       <div className="rounded-2xl border border-white/12 bg-[#161714] p-5 sm:p-7">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/10 pb-4">
-          <div>
+        <div className="flex flex-col gap-3 border-b border-white/10 pb-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
             <p className="font-mono-tabular text-xs font-semibold text-[#34d399]">
               {runMode === "daily"
                 ? `DAILY CHALLENGE • ${dailyKey}`
@@ -954,6 +968,16 @@ export function JalurAngkaBoard({ onExit }: JalurAngkaBoardProps) {
                 ? "Jalur Terhubung Tanpa Hint!"
                 : "Papan Berhasil Diselesaikan!"}
             </h1>
+            <p className="mt-1 text-xs text-[#9c9689]">
+              Papan {puzzle.size}×{puzzle.size} •{" "}
+              {completedAt.toLocaleString("id-ID", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+              })}
+            </p>
             {isNewBestTime && (
               <p className="mt-1 text-xs font-semibold text-[#d4a24c]">
                 ⚡ Rekor waktu tercepat baru untuk papan {puzzle.size}×
@@ -962,7 +986,7 @@ export function JalurAngkaBoard({ onExit }: JalurAngkaBoardProps) {
             )}
           </div>
 
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/12 px-3 py-1 font-mono-tabular text-[11px] font-semibold text-emerald-300">
+          <span className="inline-flex shrink-0 self-start items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/12 px-3 py-1 font-mono-tabular text-[11px] font-semibold text-emerald-300">
             <BadgeCheck className="h-3.5 w-3.5" />
             {verificationCode}
           </span>
@@ -987,46 +1011,144 @@ export function JalurAngkaBoard({ onExit }: JalurAngkaBoardProps) {
           </div>
         )}
 
-        <div className="mt-5 grid grid-cols-3 gap-2.5">
-          <div className="rounded-lg border border-white/10 bg-[#111210] p-3 text-center">
-            <span className="block text-[10px] text-[#9c9689]">Waktu</span>
-            <span className="font-mono-tabular mt-0.5 block text-xl font-bold text-[#d4a24c]">
-              {formatJalurDuration(elapsedMs)}
-            </span>
+        <div className="mt-5 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-stretch">
+          <div className="grid grid-cols-3 gap-2">
+            <div className="flex min-w-0 flex-col items-center justify-center rounded-lg border border-white/10 bg-[#111210] px-2 py-2.5 text-center sm:p-3">
+              <span className="block text-[10px] leading-tight text-[#9c9689]">
+                Waktu
+              </span>
+              <span className="font-mono-tabular mt-1 block whitespace-nowrap text-base font-bold text-[#d4a24c] sm:text-xl">
+                {formatJalurDuration(elapsedMs)}
+              </span>
+            </div>
+            <div className="flex min-w-0 flex-col items-center justify-center rounded-lg border border-white/10 bg-[#111210] px-2 py-2.5 text-center sm:p-3">
+              <span className="block text-[10px] leading-tight text-[#9c9689]">
+                Hint
+              </span>
+              <span
+                className={`font-mono-tabular mt-1 block whitespace-nowrap text-base font-bold sm:text-xl ${
+                  hintsUsed === 0 ? "text-emerald-400" : "text-amber-300"
+                }`}
+              >
+                {hintsUsed === 0 ? "0 ✨" : `${hintsUsed}×`}
+              </span>
+            </div>
+            <div className="flex min-w-0 flex-col items-center justify-center rounded-lg border border-white/10 bg-[#111210] px-2 py-2.5 text-center sm:p-3">
+              <span className="block text-[10px] leading-tight text-[#9c9689]">
+                Streak
+              </span>
+              <span className="font-mono-tabular mt-1 block whitespace-nowrap text-base font-bold text-[#f97316] sm:text-xl">
+                {activeStreak}
+              </span>
+            </div>
           </div>
-          <div className="rounded-lg border border-white/10 bg-[#111210] p-3 text-center">
-            <span className="block text-[10px] text-[#9c9689]">Hint</span>
-            <span
-              className={`font-mono-tabular mt-0.5 block text-xl font-bold ${
-                hintsUsed === 0 ? "text-emerald-400" : "text-amber-300"
-              }`}
-            >
-              {hintsUsed === 0 ? "0 ✨" : `${hintsUsed}×`}
+
+          <div className="flex flex-col items-center justify-center rounded-lg border border-white/10 bg-[#111210] px-4 py-3">
+            <span className="mb-2 text-[10px] font-medium tracking-wider text-[#9c9689]">
+              JALUR SELESAI ({puzzle.size}×{puzzle.size})
             </span>
-          </div>
-          <div className="rounded-lg border border-white/10 bg-[#111210] p-3 text-center">
-            <span className="block text-[10px] text-[#9c9689]">Daily Streak</span>
-            <span className="font-mono-tabular mt-0.5 block text-xl font-bold text-[#f97316]">
-              {activeStreak}
-            </span>
+            <div className="relative aspect-square w-36 overflow-hidden rounded-lg border border-white/12 bg-[#141714] p-1 sm:w-32">
+              <svg
+                viewBox={`0 0 ${puzzle.size * 100} ${puzzle.size * 100}`}
+                className="h-full w-full"
+              >
+                <defs>
+                  <linearGradient
+                    id="jalur-summary-grad"
+                    x1="0%"
+                    y1="0%"
+                    x2="100%"
+                    y2="100%"
+                  >
+                    <stop offset="0%" stopColor="#d4a24c" />
+                    <stop offset="100%" stopColor="#34d399" />
+                  </linearGradient>
+                </defs>
+                {Array.from({ length: puzzle.size * puzzle.size }).map((_, idx) => {
+                  const r = Math.floor(idx / puzzle.size);
+                  const c = idx % puzzle.size;
+                  return (
+                    <rect
+                      key={idx}
+                      x={c * 100 + 2}
+                      y={r * 100 + 2}
+                      width={96}
+                      height={96}
+                      rx={8}
+                      fill="#1a241d"
+                      stroke="rgba(255,255,255,0.06)"
+                      strokeWidth={2}
+                    />
+                  );
+                })}
+                <polyline
+                  points={solvedPathPoints}
+                  fill="none"
+                  stroke="url(#jalur-summary-grad)"
+                  strokeWidth="30"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                {wallLines.map((w) => (
+                  <line
+                    key={w.key}
+                    x1={w.x1}
+                    y1={w.y1}
+                    x2={w.x2}
+                    y2={w.y2}
+                    stroke="#f3dfb8"
+                    strokeWidth="10"
+                    strokeLinecap="round"
+                  />
+                ))}
+                {Object.entries(puzzle.checkpoints).map(([idxStr, num]) => {
+                  const idx = Number(idxStr);
+                  const r = Math.floor(idx / puzzle.size);
+                  const c = idx % puzzle.size;
+                  return (
+                    <g key={idxStr}>
+                      <circle
+                        cx={c * 100 + 50}
+                        cy={r * 100 + 50}
+                        r={26}
+                        fill="#10291e"
+                        stroke="#34d399"
+                        strokeWidth={5}
+                      />
+                      <text
+                        x={c * 100 + 50}
+                        y={r * 100 + 59}
+                        textAnchor="middle"
+                        fill="#ebe5d8"
+                        fontSize="28"
+                        fontWeight="bold"
+                        fontFamily="monospace"
+                      >
+                        {num}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
           </div>
         </div>
 
         {/* Share Actions */}
-        <div className="mt-6 flex flex-wrap items-center gap-2.5 border-t border-white/10 pt-5">
+        <div className="mt-6 flex flex-col gap-2.5 border-t border-white/10 pt-5 sm:flex-row sm:items-center">
           <button
             type="button"
             onClick={handleCopyShare}
-            className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-lg bg-[#34d399] px-4 py-2.5 text-xs font-bold text-[#0e1511] hover:bg-[#52e0ad] transition-colors cursor-pointer"
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#34d399] px-4 py-2.5 text-xs font-bold text-[#0e1511] hover:bg-[#52e0ad] transition-colors cursor-pointer sm:flex-1"
           >
             {copiedShare ? (
               <>
-                <Check className="h-4 w-4" />
+                <Check className="h-4 w-4 shrink-0" />
                 Tersalin untuk WA!
               </>
             ) : (
               <>
-                <MessageCircle className="h-4 w-4" />
+                <MessageCircle className="h-4 w-4 shrink-0" />
                 Salin Hasil WhatsApp
               </>
             )}
@@ -1035,40 +1157,42 @@ export function JalurAngkaBoard({ onExit }: JalurAngkaBoardProps) {
           <button
             type="button"
             onClick={handleDownloadCard}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-white/15 bg-[#20221d] px-4 py-2.5 text-xs font-semibold text-[#ebe5d8] hover:border-white/30 cursor-pointer"
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-white/15 bg-[#20221d] px-4 py-2.5 text-xs font-semibold text-[#ebe5d8] hover:border-white/30 cursor-pointer sm:w-auto"
           >
-            <Download className="h-4 w-4 text-[#d4a24c]" />
+            <Download className="h-4 w-4 shrink-0 text-[#d4a24c]" />
             Kartu PNG
           </button>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-2.5">
+        <div className="mt-3 flex flex-col gap-2.5 sm:flex-row sm:items-center">
           <button
             type="button"
             onClick={() => startFreeRun(freeSize)}
-            className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-lg border border-white/12 bg-[#141512] px-4 py-2 text-xs font-semibold text-[#ebe5d8] hover:border-white/25 cursor-pointer"
+            className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg border border-white/12 bg-[#141512] px-4 py-2 text-xs font-semibold text-[#ebe5d8] hover:border-white/25 cursor-pointer sm:flex-1"
           >
-            <RotateCcw className="h-3.5 w-3.5 text-[#34d399]" />
+            <RotateCcw className="h-3.5 w-3.5 shrink-0 text-[#34d399]" />
             Main Free Play ({freeSize}×{freeSize})
           </button>
 
-          <button
-            type="button"
-            onClick={() => setPhase("SETUP")}
-            className="inline-flex min-h-[42px] items-center justify-center rounded-lg border border-white/12 bg-[#141512] px-4 py-2 text-xs font-medium text-[#9c9689] hover:text-[#ebe5d8] cursor-pointer"
-          >
-            Menu Jalur
-          </button>
-
-          {onExit && (
+          <div className={`grid gap-2.5 sm:flex sm:items-center ${onExit ? "grid-cols-2" : "grid-cols-1"}`}>
             <button
               type="button"
-              onClick={onExit}
+              onClick={() => setPhase("SETUP")}
               className="inline-flex min-h-[42px] items-center justify-center rounded-lg border border-white/12 bg-[#141512] px-4 py-2 text-xs font-medium text-[#9c9689] hover:text-[#ebe5d8] cursor-pointer"
             >
-              Keluar
+              Menu Jalur
             </button>
-          )}
+
+            {onExit && (
+              <button
+                type="button"
+                onClick={onExit}
+                className="inline-flex min-h-[42px] items-center justify-center rounded-lg border border-white/12 bg-[#141512] px-4 py-2 text-xs font-medium text-[#9c9689] hover:text-[#ebe5d8] cursor-pointer"
+              >
+                Keluar
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
