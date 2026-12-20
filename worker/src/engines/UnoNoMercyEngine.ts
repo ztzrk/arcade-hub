@@ -105,9 +105,8 @@ export function buildUnoNoMercyDeck(rng: () => number): UnoCard[] {
   for (const color of UNO_COLORS) {
     // One 0 (Swap Hands) per color
     pushCard(color, "NUMBER", 0);
-    // Two 1..9 per color
+    // One 1..9 per color (reduced basic number cards for faster No Mercy pacing)
     for (let n = 1; n <= 9; n++) {
-      pushCard(color, "NUMBER", n);
       pushCard(color, "NUMBER", n);
     }
     // Action cards
@@ -119,12 +118,15 @@ export function buildUnoNoMercyDeck(rng: () => number): UnoCard[] {
     pushCard(color, "DISCARD_ALL");
   }
 
-  for (let i = 0; i < 4; i++) {
+  // Expanded Wild pool (24 Wild cards total)
+  for (let i = 0; i < 6; i++) {
     pushCard("WILD", "WILD");
+    pushCard("WILD", "WILD_DRAW_6");
+  }
+  for (let i = 0; i < 8; i++) {
     pushCard("WILD", "WILD_DRAW_4");
   }
-  for (let i = 0; i < 2; i++) {
-    pushCard("WILD", "WILD_DRAW_6");
+  for (let i = 0; i < 4; i++) {
     pushCard("WILD", "WILD_DRAW_10");
   }
 

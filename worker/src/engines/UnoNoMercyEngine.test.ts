@@ -5,7 +5,11 @@ import {
   type UnoCard,
 } from "@arcade-hub/shared";
 import { EngineError } from "./IGameEngine.ts";
-import { UnoNoMercyEngine, type UnoState } from "./UnoNoMercyEngine.ts";
+import {
+  UnoNoMercyEngine,
+  buildUnoNoMercyDeck,
+  type UnoState,
+} from "./UnoNoMercyEngine.ts";
 
 function makeDeterministicEngine(seed = 0.2): UnoNoMercyEngine {
   return new UnoNoMercyEngine(() => seed);
@@ -49,6 +53,24 @@ function makeTestState(overrides: Partial<UnoState> = {}): UnoState {
 }
 
 describe("UnoNoMercyEngine", () => {
+  it("builds a No Mercy deck with fewer basic 1-9 numbers and more Wild cards", () => {
+    const deck = buildUnoNoMercyDeck(() => 0.3);
+    const basicNumbers = deck.filter(
+      (c) => c.kind === "NUMBER" && c.value !== undefined && c.value >= 1
+    );
+    const zeros = deck.filter((c) => c.kind === "NUMBER" && c.value === 0);
+    const wilds = deck.filter((c) => c.color === "WILD");
+
+    expect(deck).toHaveLength(92);
+    expect(basicNumbers).toHaveLength(36);
+    expect(zeros).toHaveLength(4);
+    expect(wilds).toHaveLength(24);
+    expect(deck.filter((c) => c.kind === "WILD")).toHaveLength(6);
+    expect(deck.filter((c) => c.kind === "WILD_DRAW_4")).toHaveLength(8);
+    expect(deck.filter((c) => c.kind === "WILD_DRAW_6")).toHaveLength(6);
+    expect(deck.filter((c) => c.kind === "WILD_DRAW_10")).toHaveLength(4);
+  });
+
   it("deals 7 cards each and starts with a plain number top card", () => {
     const engine = makeDeterministicEngine(0.1);
     const state = engine.initState(["p1", "p2"]);
