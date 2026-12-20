@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
-import { m } from "framer-motion";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
   Crosshair,
@@ -22,6 +21,140 @@ import { soundManager } from "../../shared/audio";
 import type { GameBoardProps } from "../liars-deck/LiarsDeckBoard";
 import { CharacterPortrait } from "./CharacterPortrait";
 
+interface SelectCharacterCardProps {
+  character: TebakKarakterCharacter;
+  isSelected: boolean;
+  disabled: boolean;
+  onSelect: (character: TebakKarakterCharacter) => void;
+  onInspect: (character: TebakKarakterCharacter) => void;
+}
+
+const SelectCharacterCard = memo(function SelectCharacterCard({
+  character,
+  isSelected,
+  disabled,
+  onSelect,
+  onInspect,
+}: SelectCharacterCardProps) {
+  return (
+    <div
+      className={`group relative flex flex-col overflow-hidden rounded-lg border text-left transition-colors [contain:layout_paint_style] sm:rounded-xl ${
+        isSelected
+          ? "border-[#d4a24c] bg-[#252318] ring-2 ring-[#d4a24c]/60"
+          : "border-white/12 bg-[#121915] hover:border-[#d4a24c]/50"
+      }`}
+    >
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => onSelect(character)}
+        className={`flex flex-1 flex-col text-left transition-transform duration-100 active:scale-[0.97] ${
+          disabled ? "cursor-default" : "cursor-pointer"
+        }`}
+      >
+        <div className="aspect-square w-full overflow-hidden">
+          <CharacterPortrait character={character} />
+        </div>
+        <div className="flex items-center justify-between px-1.5 py-1 sm:px-2 sm:py-1.5">
+          <span className="truncate text-[11px] font-semibold text-[#ebe5d8] sm:text-xs">
+            {character.name}
+          </span>
+          {isSelected && (
+            <Check className="h-3 w-3 shrink-0 text-[#d4a24c] sm:h-3.5 sm:w-3.5" />
+          )}
+        </div>
+      </button>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onInspect(character);
+        }}
+        title={`Lihat detail ${character.name}`}
+        aria-label={`Lihat detail ${character.name}`}
+        className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-md bg-black/70 text-[#ebe5d8]/90 hover:bg-black/85 hover:text-[#d4a24c] sm:opacity-0 sm:group-hover:opacity-100 transition-opacity cursor-pointer"
+      >
+        <ZoomIn className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  );
+});
+
+interface PlayingCharacterCardProps {
+  character: TebakKarakterCharacter;
+  isEliminated: boolean;
+  isConfirming: boolean;
+  isGuessTargeting: boolean;
+  onCardClick: (character: TebakKarakterCharacter) => void;
+  onInspect: (character: TebakKarakterCharacter) => void;
+}
+
+const PlayingCharacterCard = memo(function PlayingCharacterCard({
+  character,
+  isEliminated,
+  isConfirming,
+  isGuessTargeting,
+  onCardClick,
+  onInspect,
+}: PlayingCharacterCardProps) {
+  const canClick = !isGuessTargeting || !isEliminated;
+
+  return (
+    <div
+      className={`group relative flex flex-col overflow-hidden rounded-lg border text-left transition-colors [contain:layout_paint_style] sm:rounded-xl ${
+        isConfirming
+          ? "border-[#d4a24c] bg-[#2a2414] ring-2 ring-[#d4a24c]"
+          : isEliminated
+            ? "border-white/8 bg-[#0e1411] opacity-40"
+            : isGuessTargeting
+              ? "border-[#d4a24c]/55 bg-[#121915] hover:border-[#d4a24c] hover:ring-2 hover:ring-[#d4a24c]/60"
+              : "border-white/12 bg-[#121915] hover:border-[#d4a24c]/55"
+      }`}
+    >
+      <button
+        type="button"
+        disabled={!canClick}
+        onClick={() => onCardClick(character)}
+        className={`flex flex-1 flex-col text-left transition-transform duration-100 active:scale-[0.97] ${
+          canClick ? "cursor-pointer" : "cursor-not-allowed"
+        }`}
+      >
+        <div className="relative aspect-square w-full overflow-hidden">
+          <CharacterPortrait character={character} />
+          {isEliminated && (
+            <div className="absolute inset-0 flex items-center justify-center bg-[#0a0f0c]/60">
+              <X className="h-7 w-7 text-[#ebe5d8]/80 sm:h-8 sm:w-8" />
+            </div>
+          )}
+        </div>
+        <div className="flex items-center justify-between px-1.5 py-1 sm:px-2 sm:py-1.5">
+          <span
+            className={`truncate text-[11px] font-semibold sm:text-xs ${
+              isEliminated ? "text-[#8a998d] line-through" : "text-[#ebe5d8]"
+            }`}
+          >
+            {character.name}
+          </span>
+        </div>
+      </button>
+      {!isEliminated && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onInspect(character);
+          }}
+          title={`Lihat detail ${character.name}`}
+          aria-label={`Lihat detail ${character.name}`}
+          className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-md bg-black/70 text-[#ebe5d8]/90 hover:bg-black/85 hover:text-[#d4a24c] sm:opacity-0 sm:group-hover:opacity-100 transition-opacity cursor-pointer"
+        >
+          <ZoomIn className="h-3.5 w-3.5" />
+        </button>
+      )}
+    </div>
+  );
+});
+
 export function TebakKarakterBoard({
   view: rawView,
   room,
@@ -42,6 +175,9 @@ export function TebakKarakterBoard({
     useState<TebakKarakterCharacter | null>(null);
   const [hideMySecret, setHideMySecret] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [pendingToggles, setPendingToggles] = useState<Record<string, boolean>>(
+    {}
+  );
 
   useEffect(() => {
     setDraftSecretId(null);
@@ -49,7 +185,36 @@ export function TebakKarakterBoard({
     setConfirmGuessChar(null);
     setInspectedChar(null);
     setLocalError(null);
+    setPendingToggles({});
   }, [view?.roundNumber]);
+
+  useEffect(() => {
+    if (view?.phase !== "PLAYING") {
+      setPendingToggles({});
+    }
+  }, [view?.phase]);
+
+  // Reconcile optimistic elimination toggles once matching server state arrives
+  useEffect(() => {
+    const serverIds = view?.myEliminatedIds;
+    if (!serverIds) return;
+    setPendingToggles((prev) => {
+      const keys = Object.keys(prev);
+      if (keys.length === 0) return prev;
+      const serverSet = new Set(serverIds);
+      let changed = false;
+      const next: Record<string, boolean> = {};
+      for (const id of keys) {
+        const desired = prev[id]!;
+        if (serverSet.has(id) === desired) {
+          changed = true;
+        } else {
+          next[id] = desired;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [view?.myEliminatedIds]);
 
   useEffect(() => {
     if (!lastEvents.length) return;
@@ -79,10 +244,17 @@ export function TebakKarakterBoard({
   const me = room.players.find((p) => p.id === playerId) ?? null;
   const opponent = room.players.find((p) => p.id !== playerId) ?? null;
 
-  const eliminatedSet = useMemo(
-    () => new Set(view?.myEliminatedIds ?? []),
-    [view?.myEliminatedIds]
-  );
+  const eliminatedSet = useMemo(() => {
+    const set = new Set(view?.myEliminatedIds ?? []);
+    for (const [id, desired] of Object.entries(pendingToggles)) {
+      if (desired) set.add(id);
+      else set.delete(id);
+    }
+    return set;
+  }, [view?.myEliminatedIds, pendingToggles]);
+
+  const eliminatedSetRef = useRef(eliminatedSet);
+  eliminatedSetRef.current = eliminatedSet;
 
   const mySecretChar = view?.mySecretCharacterId
     ? TEBAK_KARAKTER_BY_ID.get(view.mySecretCharacterId) ?? null
@@ -95,6 +267,48 @@ export function TebakKarakterBoard({
   const draftSecretChar = draftSecretId
     ? TEBAK_KARAKTER_BY_ID.get(draftSecretId) ?? null
     : null;
+
+  const canGuessNow = view?.phase === "PLAYING" && !view.myGuessSubmitted;
+  const isGuessTargeting = Boolean(guessMode && canGuessNow);
+  const myCharacterSelected = Boolean(view?.myCharacterSelected);
+  const viewPhase = view?.phase;
+
+  const handleInspect = useCallback((character: TebakKarakterCharacter) => {
+    soundManager.play("click");
+    setInspectedChar(character);
+  }, []);
+
+  const handleSelectCard = useCallback(
+    (character: TebakKarakterCharacter) => {
+      if (myCharacterSelected) return;
+      soundManager.play("click");
+      setDraftSecretId(character.id);
+      setLocalError(null);
+    },
+    [myCharacterSelected]
+  );
+
+  const handlePlayingCardClick = useCallback(
+    (character: TebakKarakterCharacter) => {
+      if (viewPhase !== "PLAYING") return;
+
+      const isCurrentlyEliminated = eliminatedSetRef.current.has(character.id);
+      if (isGuessTargeting) {
+        if (isCurrentlyEliminated) return;
+        soundManager.play("click");
+        setConfirmGuessChar(character);
+        return;
+      }
+
+      soundManager.play("click");
+      setPendingToggles((prev) => ({
+        ...prev,
+        [character.id]: !isCurrentlyEliminated,
+      }));
+      onAction({ type: "TOGGLE_ELIMINATE", characterId: character.id });
+    },
+    [viewPhase, isGuessTargeting, onAction]
+  );
 
   if (!view) {
     return (
@@ -111,7 +325,6 @@ export function TebakKarakterBoard({
     room.players.length === 2 && room.players.every((p) => p.ready);
 
   const remainingForMe = TEBAK_KARAKTER_ROSTER.length - eliminatedSet.size;
-  const canGuessNow = view.phase === "PLAYING" && !view.myGuessSubmitted;
 
   const handleConfirmSecret = () => {
     if (!draftSecretId) {
@@ -121,28 +334,6 @@ export function TebakKarakterBoard({
     setLocalError(null);
     soundManager.play("click");
     onAction({ type: "SELECT_CHARACTER", characterId: draftSecretId });
-  };
-
-  const handleCardClick = (character: TebakKarakterCharacter) => {
-    if (view.phase === "SELECT_CHARACTER") {
-      if (view.myCharacterSelected) return;
-      soundManager.play("click");
-      setDraftSecretId(character.id);
-      setLocalError(null);
-      return;
-    }
-
-    if (view.phase !== "PLAYING") return;
-
-    if (guessMode && canGuessNow) {
-      if (eliminatedSet.has(character.id)) return;
-      soundManager.play("click");
-      setConfirmGuessChar(character);
-      return;
-    }
-
-    soundManager.play("click");
-    onAction({ type: "TOGGLE_ELIMINATE", characterId: character.id });
   };
 
   const handleConfirmGuess = () => {
@@ -300,61 +491,24 @@ export function TebakKarakterBoard({
 
             <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6 sm:gap-2.5">
               {TEBAK_KARAKTER_ROSTER.map((char) => {
-                const isSelected =
-                  view.myCharacterSelected
-                    ? view.mySecretCharacterId === char.id
-                    : draftSecretId === char.id;
+                const isSelected = view.myCharacterSelected
+                  ? view.mySecretCharacterId === char.id
+                  : draftSecretId === char.id;
                 return (
-                  <div
+                  <SelectCharacterCard
                     key={char.id}
-                    className={`group relative flex flex-col overflow-hidden rounded-lg border text-left transition-all sm:rounded-xl ${
-                      isSelected
-                        ? "border-[#d4a24c] bg-[#252318] ring-2 ring-[#d4a24c]/60 scale-[1.02]"
-                        : "border-white/12 bg-[#121915]/90 hover:border-[#d4a24c]/50"
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      disabled={view.myCharacterSelected}
-                      onClick={() => handleCardClick(char)}
-                      className={`flex flex-1 flex-col text-left ${
-                        view.myCharacterSelected
-                          ? "cursor-default"
-                          : "cursor-pointer"
-                      }`}
-                    >
-                      <div className="aspect-square w-full overflow-hidden">
-                        <CharacterPortrait character={char} />
-                      </div>
-                      <div className="flex items-center justify-between px-1.5 py-1 sm:px-2 sm:py-1.5">
-                        <span className="truncate text-[11px] font-semibold text-[#ebe5d8] sm:text-xs">
-                          {char.name}
-                        </span>
-                        {isSelected && (
-                          <Check className="h-3 w-3 shrink-0 text-[#d4a24c] sm:h-3.5 sm:w-3.5" />
-                        )}
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        soundManager.play("click");
-                        setInspectedChar(char);
-                      }}
-                      title={`Lihat detail ${char.name}`}
-                      aria-label={`Lihat detail ${char.name}`}
-                      className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-md bg-black/55 text-[#ebe5d8]/85 opacity-80 backdrop-blur-xs hover:bg-black/80 hover:text-[#d4a24c] sm:opacity-0 sm:group-hover:opacity-100 transition-opacity cursor-pointer"
-                    >
-                      <ZoomIn className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
+                    character={char}
+                    isSelected={isSelected}
+                    disabled={view.myCharacterSelected}
+                    onSelect={handleSelectCard}
+                    onInspect={handleInspect}
+                  />
                 );
               })}
             </div>
 
             {!view.myCharacterSelected && draftSecretChar && (
-              <div className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex items-center justify-between gap-3 rounded-xl border border-[#d4a24c]/55 bg-[#191a15]/95 p-3 shadow-2xl backdrop-blur-md sm:hidden">
+              <div className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex items-center justify-between gap-3 rounded-xl border border-[#d4a24c]/55 bg-[#191a15]/98 p-3 shadow-xl sm:hidden">
                 <div className="flex min-w-0 items-center gap-2.5">
                   <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-[#d4a24c]/50">
                     <CharacterPortrait character={draftSecretChar} />
@@ -392,8 +546,7 @@ export function TebakKarakterBoard({
                   disabled={hideMySecret || !mySecretChar}
                   onClick={() => {
                     if (!hideMySecret && mySecretChar) {
-                      soundManager.play("click");
-                      setInspectedChar(mySecretChar);
+                      handleInspect(mySecretChar);
                     }
                   }}
                   className={`flex min-w-0 items-center gap-3 text-left ${
@@ -531,7 +684,7 @@ export function TebakKarakterBoard({
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] text-[#a9b5ab]">
                 <span>
-                  {guessMode && canGuessNow
+                  {isGuessTargeting
                     ? "Mode Tebak aktif: klik karakter yang kamu yakini."
                     : "Klik kartu untuk eliminasi / pulihkan catatanmu."}
                 </span>
@@ -544,78 +697,21 @@ export function TebakKarakterBoard({
               </div>
 
               <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6 sm:gap-2.5">
-                {TEBAK_KARAKTER_ROSTER.map((char) => {
-                  const isEliminated = eliminatedSet.has(char.id);
-                  const isConfirming = confirmGuessChar?.id === char.id;
-                  const canClickInGuessMode =
-                    !(guessMode && canGuessNow) || !isEliminated;
-
-                  return (
-                    <div
-                      key={char.id}
-                      className={`group relative flex flex-col overflow-hidden rounded-lg border text-left transition-all sm:rounded-xl ${
-                        isConfirming
-                          ? "border-[#d4a24c] bg-[#2a2414] ring-2 ring-[#d4a24c]"
-                          : isEliminated
-                            ? "border-white/8 bg-[#0e1411]/80 opacity-35 grayscale"
-                            : guessMode && canGuessNow
-                              ? "border-[#d4a24c]/55 bg-[#121915] hover:border-[#d4a24c] hover:ring-2 hover:ring-[#d4a24c]/60"
-                              : "border-white/12 bg-[#121915]/95 hover:border-[#d4a24c]/55"
-                      }`}
-                    >
-                      <m.button
-                        type="button"
-                        whileTap={{ scale: 0.97 }}
-                        disabled={!canClickInGuessMode}
-                        onClick={() => handleCardClick(char)}
-                        className={`flex flex-1 flex-col text-left ${
-                          canClickInGuessMode
-                            ? "cursor-pointer"
-                            : "cursor-not-allowed"
-                        }`}
-                      >
-                        <div className="relative aspect-square w-full overflow-hidden">
-                          <CharacterPortrait character={char} />
-                          {isEliminated && (
-                            <div className="absolute inset-0 flex items-center justify-center bg-black/45">
-                              <X className="h-7 w-7 text-[#ebe5d8]/75 sm:h-8 sm:w-8" />
-                            </div>
-                          )}
-                        </div>
-                        <div className="flex items-center justify-between px-1.5 py-1 sm:px-2 sm:py-1.5">
-                          <span
-                            className={`truncate text-[11px] font-semibold sm:text-xs ${
-                              isEliminated
-                                ? "text-[#8a998d] line-through"
-                                : "text-[#ebe5d8]"
-                            }`}
-                          >
-                            {char.name}
-                          </span>
-                        </div>
-                      </m.button>
-                      {!isEliminated && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            soundManager.play("click");
-                            setInspectedChar(char);
-                          }}
-                          title={`Lihat detail ${char.name}`}
-                          aria-label={`Lihat detail ${char.name}`}
-                          className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-md bg-black/55 text-[#ebe5d8]/85 opacity-80 backdrop-blur-xs hover:bg-black/80 hover:text-[#d4a24c] sm:opacity-0 sm:group-hover:opacity-100 transition-opacity cursor-pointer"
-                        >
-                          <ZoomIn className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
+                {TEBAK_KARAKTER_ROSTER.map((char) => (
+                  <PlayingCharacterCard
+                    key={char.id}
+                    character={char}
+                    isEliminated={eliminatedSet.has(char.id)}
+                    isConfirming={confirmGuessChar?.id === char.id}
+                    isGuessTargeting={isGuessTargeting}
+                    onCardClick={handlePlayingCardClick}
+                    onInspect={handleInspect}
+                  />
+                ))}
               </div>
 
-              {guessMode && canGuessNow && confirmGuessChar && (
-                <div className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex flex-col gap-3 rounded-xl border border-[#d4a24c]/65 bg-[#1a1913]/95 p-3.5 text-xs text-[#f3dfb8] shadow-2xl backdrop-blur-md sm:flex-row sm:items-center sm:justify-between">
+              {isGuessTargeting && confirmGuessChar && (
+                <div className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex flex-col gap-3 rounded-xl border border-[#d4a24c]/65 bg-[#1a1913]/98 p-3.5 text-xs text-[#f3dfb8] shadow-xl sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-center gap-2.5">
                     <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-[#d4a24c]/50">
                       <CharacterPortrait character={confirmGuessChar} />
@@ -849,7 +945,7 @@ export function TebakKarakterBoard({
       {/* Character Detail Inspect Modal */}
       {inspectedChar && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
           onClick={() => setInspectedChar(null)}
         >
           <div
@@ -862,7 +958,7 @@ export function TebakKarakterBoard({
                 type="button"
                 onClick={() => setInspectedChar(null)}
                 aria-label="Tutup detail karakter"
-                className="absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-[#ebe5d8] hover:bg-black/80 cursor-pointer"
+                className="absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-black/70 text-[#ebe5d8] hover:bg-black/85 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
