@@ -15,22 +15,65 @@ import { EngineError } from "./IGameEngine.ts";
 
 describe("ABC 5 Dasar dictionary & multi-rule matching", () => {
   it("ensures every curated prompt (starts_with, ends_with, contains, two_words) has at least 8 valid answers", () => {
-    expect(ABC_PROMPTS.length).toBeGreaterThanOrEqual(100);
+    expect(ABC_PROMPTS.length).toBeGreaterThanOrEqual(140);
+    const seenPromptIds = new Set<string>();
+    for (const prompt of ABC_PROMPTS) {
+      expect(seenPromptIds.has(prompt.id), `Duplicate prompt id "${prompt.id}"`).toBe(false);
+      seenPromptIds.add(prompt.id);
+    }
+
+    const collisions: string[] = [];
     for (const [categoryId, entries] of Object.entries(ABC_DICTIONARY)) {
-      const seen = new Set<string>();
+      const seenCanonical = new Set<string>();
+      const seenAllKeys = new Map<string, string>();
       for (const entry of entries) {
         const key = normalizeAbcWord(entry.canonical);
-        expect(seen.has(key), `Duplicate canonical "${entry.canonical}" in ${categoryId}`).toBe(false);
-        seen.add(key);
+        expect(seenCanonical.has(key), `Duplicate canonical "${entry.canonical}" in ${categoryId}`).toBe(false);
+        seenCanonical.add(key);
+
+        const localKeys = new Set<string>();
+        const forms = [entry.canonical, ...(entry.aliases ?? [])];
+        for (const form of forms) {
+          const formKey = normalizeAbcWord(form);
+          if (localKeys.has(formKey)) continue;
+          localKeys.add(formKey);
+          const prev = seenAllKeys.get(formKey);
+          if (prev) {
+            collisions.push(`${categoryId}: "${form}" (${prev} vs ${entry.canonical})`);
+          } else {
+            seenAllKeys.set(formKey, entry.canonical);
+          }
+        }
       }
     }
+    expect(collisions, `Found key collisions:\n${collisions.join("\n")}`).toEqual([]);
+
+    const sparsePrompts: string[] = [];
     for (const prompt of ABC_PROMPTS) {
       const valid = getValidEntriesForPrompt(prompt);
-      expect(
-        valid.length,
-        `Prompt ${prompt.id} (${prompt.title}) only has ${valid.length} entries`
-      ).toBeGreaterThanOrEqual(8);
+      if (valid.length < 8) {
+        sparsePrompts.push(`${prompt.id} (${prompt.title}): ${valid.length}`);
+      }
     }
+    expect(sparsePrompts, `Sparse prompts:\n${sparsePrompts.join("\n")}`).toEqual([]);
+  });
+
+  it("deduplicates spelling variants as aliases and recognizes newly expanded everyday words", () => {
+    const hewanP = ABC_PROMPT_BY_ID.get("hewan-starts-P")!;
+    const p1 = matchAbcAnswer(hewanP, "Penguin");
+    const p2 = matchAbcAnswer(hewanP, "Pinguin");
+    expect(p1.ok && p2.ok && p1.canonicalKey === p2.canonicalKey).toBe(true);
+
+    const bendaK = ABC_PROMPT_BY_ID.get("benda-starts-K")!;
+    expect(matchAbcAnswer(bendaK, "Kaos")).toMatchObject({ ok: true, canonical: "Kaos" });
+    expect(matchAbcAnswer(bendaK, "Kemeja")).toMatchObject({ ok: true, canonical: "Kemeja" });
+
+    const makananA = ABC_PROMPT_BY_ID.get("makanan-starts-A")!;
+    expect(matchAbcAnswer(makananA, "Air Putih")).toMatchObject({ ok: true, canonical: "Air Putih" });
+    expect(matchAbcAnswer(makananA, "Ayam Geprek")).toMatchObject({ ok: true, canonical: "Ayam Geprek" });
+
+    const profesiS = ABC_PROMPT_BY_ID.get("profesi-starts-S")!;
+    expect(matchAbcAnswer(profesiS, "Software Engineer")).toMatchObject({ ok: true, canonical: "Software Engineer" });
   });
 
   it("uses 20s base turn duration and scales down smoothly during long rallies", () => {
