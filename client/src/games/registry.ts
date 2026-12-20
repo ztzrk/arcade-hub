@@ -18,6 +18,12 @@ const BattleshipBoard = lazy(() =>
   }))
 );
 
+const BlockableBoard = lazy(() =>
+  import("./blockable/BlockableBoard").then((m) => ({
+    default: m.BlockableBoard,
+  }))
+);
+
 const BrankasTerkutukBoard = lazy(() =>
   import("./brankas-terkutuk/BrankasTerkutukBoard").then((m) => ({
     default: m.BrankasTerkutukBoard,
@@ -84,6 +90,15 @@ export const REGISTERED_GAMES: RegisteredGame[] = [
     minPlayers: 2,
     maxPlayers: 2,
     Component: BattleshipBoard,
+  },
+  {
+    id: "blockable",
+    name: "Blockable",
+    tagline:
+      "Adu cepat capai garis lawan sambil pasang tembok penghalang — jangan sampai terblokir!",
+    minPlayers: 2,
+    maxPlayers: 2,
+    Component: BlockableBoard,
   },
   {
     id: "brankas-terkutuk",

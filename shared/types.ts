@@ -8,6 +8,7 @@ export * from "./jalurAngka.ts";
 export * from "./battleship.ts";
 export * from "./ularTangga.ts";
 export * from "./unoNoMercy.ts";
+export * from "./blockable.ts";
 
 export type PlayerSeat = 0 | 1;
 
