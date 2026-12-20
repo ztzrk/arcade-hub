@@ -4,8 +4,10 @@ import {
   ABC_PROMPTS,
   ABC_PROMPT_BY_ID,
   getAbcTurnDurationMs,
+  getDisplayWordForPrompt,
   getValidEntriesForPrompt,
   matchAbcAnswer,
+  matchesPromptRule,
   normalizeAbcWord,
   type Abc5DasarAction,
   type Abc5DasarPhase,
@@ -77,24 +79,45 @@ function pickNextPrompt(
   return pool[idx] ?? ABC_PROMPTS[0]!;
 }
 
+function shuffleInPlace<T>(arr: T[]): void {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = arr[i]!;
+    arr[i] = arr[j]!;
+    arr[j] = tmp;
+  }
+}
+
 function pickSampleUnusedWords(
   prompt: AbcPrompt,
   usedWords: readonly AbcPlayedWord[],
   limit = 6
 ): string[] {
   const usedKeys = new Set(usedWords.map((w) => w.canonicalKey));
-  const unused = getValidEntriesForPrompt(prompt)
-    .filter((entry) => !usedKeys.has(normalizeAbcWord(entry.canonical)))
-    .map((entry) => entry.canonical);
+  const canonicalMatches: string[] = [];
+  const aliasOnlyMatches: string[] = [];
 
-  for (let i = unused.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    const tmp = unused[i]!;
-    unused[i] = unused[j]!;
-    unused[j] = tmp;
+  for (const entry of getValidEntriesForPrompt(prompt)) {
+    const canonNorm = normalizeAbcWord(entry.canonical);
+    if (usedKeys.has(canonNorm)) continue;
+
+    if (matchesPromptRule(canonNorm, prompt)) {
+      canonicalMatches.push(entry.canonical);
+    } else {
+      const displayWord = getDisplayWordForPrompt(entry, prompt);
+      if (displayWord) {
+        aliasOnlyMatches.push(displayWord);
+      }
+    }
   }
 
-  return unused.slice(0, limit);
+  shuffleInPlace(canonicalMatches);
+  if (canonicalMatches.length >= limit) {
+    return canonicalMatches.slice(0, limit);
+  }
+
+  shuffleInPlace(aliasOnlyMatches);
+  return [...canonicalMatches, ...aliasOnlyMatches].slice(0, limit);
 }
 
 export class Abc5DasarEngine

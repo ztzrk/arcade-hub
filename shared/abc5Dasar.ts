@@ -420,6 +420,24 @@ export function getValidEntriesForPrompt(
   });
 }
 
+/**
+ * Returns the display form of `entry` that satisfies `prompt`.
+ * Prefers `entry.canonical` when it matches the prompt rule; otherwise falls
+ * back to the first matching alias (e.g. "Dragon Fruit" for starts_with "D").
+ */
+export function getDisplayWordForPrompt(
+  entry: AbcWordEntry,
+  prompt: Pick<AbcPrompt, "ruleType" | "pattern">
+): string | null {
+  if (matchesPromptRule(normalizeAbcWord(entry.canonical), prompt)) {
+    return entry.canonical;
+  }
+  const matchingAlias = entry.aliases?.find((alias) =>
+    matchesPromptRule(normalizeAbcWord(alias), prompt)
+  );
+  return matchingAlias ?? null;
+}
+
 export type AbcMatchResult =
   | { ok: true; canonical: string; canonicalKey: string; typoCorrected: boolean }
   | { ok: false; reason: "EMPTY" | "RULE_MISMATCH" | "NOT_IN_DICTIONARY" };
@@ -434,6 +452,7 @@ function findBestTypoMatch(
   let bestMatch: {
     entry: AbcWordEntry;
     canonNorm: string;
+    matchedForm: string;
     distance: number;
     isAlias: boolean;
     lenDiff: number;
@@ -443,6 +462,7 @@ function findBestTypoMatch(
   const consider = (
     entry: AbcWordEntry,
     canonNorm: string,
+    matchedForm: string,
     targetNorm: string,
     isAlias: boolean
   ) => {
@@ -466,25 +486,40 @@ function findBestTypoMatch(
         (lenDiff < bestMatch.lenDiff ||
           (lenDiff === bestMatch.lenDiff && prefixLen > bestMatch.prefixLen)))
     ) {
-      bestMatch = { entry, canonNorm, distance, isAlias, lenDiff, prefixLen };
+      bestMatch = {
+        entry,
+        canonNorm,
+        matchedForm,
+        distance,
+        isAlias,
+        lenDiff,
+        prefixLen,
+      };
     }
   };
 
   for (const entry of candidates) {
     const canonNorm = normalizeAbcWord(entry.canonical);
-    consider(entry, canonNorm, canonNorm, false);
+    consider(entry, canonNorm, entry.canonical, canonNorm, false);
     if (entry.aliases) {
       for (const alias of entry.aliases) {
-        consider(entry, canonNorm, normalizeAbcWord(alias), true);
+        consider(entry, canonNorm, alias, normalizeAbcWord(alias), true);
       }
     }
   }
 
   if (!bestMatch) return null;
-  const chosen: { entry: AbcWordEntry; canonNorm: string } = bestMatch;
+  const chosen: {
+    entry: AbcWordEntry;
+    canonNorm: string;
+    matchedForm: string;
+  } = bestMatch;
+  const displayWord = matchesPromptRule(chosen.canonNorm, prompt)
+    ? chosen.entry.canonical
+    : chosen.matchedForm;
   return {
     ok: true,
-    canonical: chosen.entry.canonical,
+    canonical: displayWord,
     canonicalKey: chosen.canonNorm,
     typoCorrected: true,
   };
@@ -539,9 +574,12 @@ export function matchAbcAnswer(
     if (entry.aliases) {
       for (const alias of entry.aliases) {
         if (normalizeAbcWord(alias) === normalized) {
+          const displayWord = matchesPromptRule(canonNorm, prompt)
+            ? entry.canonical
+            : alias;
           return {
             ok: true,
-            canonical: entry.canonical,
+            canonical: displayWord,
             canonicalKey: canonNorm,
             typoCorrected: false,
           };

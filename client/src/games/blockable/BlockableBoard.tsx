@@ -53,31 +53,34 @@ function getPawnStyle(seat: 0 | 1): {
   bg: string;
   ring: string;
   wallBg: string;
+  cellHighlight: string;
   label: string;
 } {
   if (seat === 0) {
     return {
       bg: "bg-gradient-to-br from-[#f3c96f] via-[#d4a24c] to-[#9b6f23]",
-      ring: "border-[#fbe6b5]/70",
+      ring: "border-[#fbe6b5]/85",
       wallBg: "bg-gradient-to-br from-[#e2b45d] to-[#b5812c]",
+      cellHighlight: "border-[#f3c96f]/55 bg-[#d4a24c]/15",
       label: "Emas",
     };
   }
   return {
     bg: "bg-gradient-to-br from-[#f07368] via-[#d9483b] to-[#982920]",
-    ring: "border-[#f9b5af]/70",
+    ring: "border-[#f9b5af]/85",
     wallBg: "bg-gradient-to-br from-[#e05d52] to-[#ad3228]",
+    cellHighlight: "border-[#f07368]/55 bg-[#d9483b]/15",
     label: "Merah",
   };
 }
 
 function WallPips({ remaining, total }: { remaining: number; total: number }) {
   return (
-    <div className="flex items-center gap-0.5" title={`${remaining}/${total} tembok tersisa`}>
+    <div className="flex items-center gap-[2px] sm:gap-0.5" title={`${remaining}/${total} tembok tersisa`}>
       {Array.from({ length: total }).map((_, idx) => (
         <span
           key={idx}
-          className={`h-3 w-1.5 rounded-[2px] transition-colors ${
+          className={`h-2.5 w-1 rounded-[1.5px] transition-colors sm:h-3 sm:w-1.5 sm:rounded-[2px] ${
             idx < remaining
               ? "bg-[#d4a24c] shadow-[0_0_6px_rgba(212,162,76,0.35)]"
               : "bg-white/10"
@@ -106,7 +109,7 @@ function PlayerStatusCard({
 
   return (
     <div
-      className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 transition-colors ${
+      className={`flex flex-col justify-between gap-1.5 rounded-xl border px-2.5 py-2 transition-colors sm:flex-row sm:items-center sm:gap-2 sm:px-3 ${
         isTurn
           ? "border-[#d4a24c]/70 bg-[#1c2119]"
           : "border-white/10 bg-[#151814]"
@@ -114,21 +117,21 @@ function PlayerStatusCard({
     >
       <div className="flex min-w-0 items-center gap-2">
         <span
-          className={`h-4 w-4 shrink-0 rounded-full border shadow-inner ${style.bg} ${style.ring}`}
+          className={`h-3.5 w-3.5 shrink-0 rounded-full border shadow-inner sm:h-4 sm:w-4 ${style.bg} ${style.ring}`}
         />
         <div className="min-w-0">
           <div className="flex items-center gap-1 truncate text-xs font-medium text-[#ebe5d8] sm:text-sm">
             <span className="truncate">{player?.name ?? "Pemain"}</span>
-            {isMe && <span className="text-[11px] text-[#9c9689]">(kamu)</span>}
+            {isMe && <span className="shrink-0 text-[10px] text-[#9c9689] sm:text-[11px]">(kamu)</span>}
           </div>
-          <p className="text-[10px] text-[#8d968d]">{targetLabel}</p>
+          <p className="truncate text-[10px] text-[#8d968d]">{targetLabel}</p>
         </div>
       </div>
 
-      <div className="flex flex-col items-end gap-1 shrink-0">
+      <div className="flex items-center justify-between gap-1.5 shrink-0 sm:flex-col sm:items-end sm:gap-1">
         <WallPips remaining={wallsRemaining} total={BLOCKABLE_WALL_LIMIT} />
         <span className="font-mono-tabular text-[10px] text-[#a9b5ab]">
-          {wallsRemaining} tembok
+          {wallsRemaining} <span className="hidden sm:inline">tembok</span>
         </span>
       </div>
     </div>
@@ -318,22 +321,22 @@ export function BlockableBoard({
   const isWallMode = mode !== "MOVE";
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-3 px-3 py-3 sm:gap-4 sm:px-4 sm:py-5">
+    <div className="mx-auto flex max-w-2xl flex-col gap-2.5 px-2.5 py-2.5 sm:gap-4 sm:px-4 sm:py-5">
       {/* Players & Walls Status */}
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-2">
         <PlayerStatusCard
           player={me}
           isMe
           isTurn={isMyTurn}
           wallsRemaining={myPlayerView.wallsRemaining}
-          targetLabel="Target: garis atas ↑"
+          targetLabel="Target: atas ↑"
         />
         <PlayerStatusCard
           player={opponent}
           isMe={false}
           isTurn={view.phase === "PLAYING" && !isMyTurn}
           wallsRemaining={oppPlayerView.wallsRemaining}
-          targetLabel="Target: garis bawah ↓"
+          targetLabel="Target: bawah ↓"
         />
       </div>
 
@@ -367,7 +370,7 @@ export function BlockableBoard({
       </div>
 
       {/* Board Surface */}
-      <div className="flex flex-col items-center gap-3 rounded-2xl border border-white/10 bg-[#151916] p-3 shadow-xl sm:p-4">
+      <div className="flex flex-col items-center gap-2.5 rounded-2xl border border-white/10 bg-[#151916] p-2.5 shadow-xl sm:gap-3 sm:p-4">
         <div className="flex w-full max-w-[460px] items-center justify-between text-[11px] text-[#8d968d]">
           <span className="inline-flex items-center gap-1 text-[#d4a24c]">
             <Flag className="h-3 w-3" />
@@ -376,14 +379,18 @@ export function BlockableBoard({
           <span className="text-[10px] text-[#7c847c]">9×9 Grid</span>
         </div>
 
-        <div className="relative aspect-square w-full max-w-[460px] select-none rounded-xl border border-[#2c3830] bg-[#0b0e0c] p-2 shadow-inner sm:p-2.5">
-          <div className="relative h-full w-full">
+        <div className="relative aspect-square w-full max-w-[460px] select-none rounded-xl border border-[#2c3830] bg-[#0b0e0c] shadow-inner">
+          <div className="absolute inset-2 sm:inset-2.5">
             {/* 9x9 Grid Cells */}
             {Array.from({ length: BLOCKABLE_SIZE }).map((_, dispR) =>
               Array.from({ length: BLOCKABLE_SIZE }).map((__, dispC) => {
                 const isLegal = legalMoveSet.has(`${dispR},${dispC}`);
                 const isMyFinishRow = dispR === 0;
                 const isOppFinishRow = dispR === BLOCKABLE_SIZE - 1;
+                const isMyCell =
+                  myDispPos.row === dispR && myDispPos.col === dispC;
+                const isOppCell =
+                  oppDispPos.row === dispR && oppDispPos.col === dispC;
                 const isLastMoveDest =
                   view.lastMove?.kind === "MOVE" &&
                   view.lastMove.to &&
@@ -403,11 +410,15 @@ export function BlockableBoard({
                       height: toPct(1),
                     }}
                     className={`absolute flex items-center justify-center rounded-[5px] border transition-colors ${
-                      isMyFinishRow
-                        ? "border-[#d4a24c]/30 bg-[#1a1f16]"
-                        : isOppFinishRow
-                          ? "border-[#d9483b]/20 bg-[#181414]"
-                          : "border-white/6 bg-[#131814]"
+                      isMyCell
+                        ? myStyle.cellHighlight
+                        : isOppCell
+                          ? oppStyle.cellHighlight
+                          : isMyFinishRow
+                            ? "border-[#d4a24c]/30 bg-[#1a1f16]"
+                            : isOppFinishRow
+                              ? "border-[#d9483b]/20 bg-[#181414]"
+                              : "border-white/6 bg-[#131814]"
                     } ${
                       isLegal
                         ? "cursor-pointer border-emerald-400/65 bg-emerald-500/18 hover:bg-emerald-500/28 active:scale-95"
@@ -494,44 +505,48 @@ export function BlockableBoard({
 
             {/* Pawns */}
             <m.div
-              layout
-              transition={{ type: "spring", stiffness: 420, damping: 28 }}
-              style={{
+              initial={false}
+              animate={{
                 top: toPct(myDispPos.row * (1 + GAP_RATIO)),
                 left: toPct(myDispPos.col * (1 + GAP_RATIO)),
+              }}
+              transition={{ type: "spring", stiffness: 420, damping: 28 }}
+              style={{
                 width: toPct(1),
                 height: toPct(1),
               }}
-              className="pointer-events-none absolute z-20 flex items-center justify-center p-[14%]"
+              className="pointer-events-none absolute z-20 flex items-center justify-center"
             >
               <div
-                className={`flex h-full w-full items-center justify-center rounded-full border-2 shadow-lg ${myStyle.bg} ${myStyle.ring} ${
-                  isMyTurn ? "ring-2 ring-[#fff7df]/75" : ""
+                className={`flex h-[76%] w-[76%] items-center justify-center rounded-full border-2 shadow-[0_2px_10px_rgba(0,0,0,0.65)] ${myStyle.bg} ${myStyle.ring} ${
+                  isMyTurn ? "ring-2 ring-[#fff7df]/90" : ""
                 }`}
               >
-                <span className="h-[34%] w-[34%] rounded-full bg-white/80" />
+                <span className="h-[36%] w-[36%] rounded-full bg-white/90 shadow-sm" />
               </div>
             </m.div>
 
             <m.div
-              layout
-              transition={{ type: "spring", stiffness: 420, damping: 28 }}
-              style={{
+              initial={false}
+              animate={{
                 top: toPct(oppDispPos.row * (1 + GAP_RATIO)),
                 left: toPct(oppDispPos.col * (1 + GAP_RATIO)),
+              }}
+              transition={{ type: "spring", stiffness: 420, damping: 28 }}
+              style={{
                 width: toPct(1),
                 height: toPct(1),
               }}
-              className="pointer-events-none absolute z-20 flex items-center justify-center p-[14%]"
+              className="pointer-events-none absolute z-20 flex items-center justify-center"
             >
               <div
-                className={`flex h-full w-full items-center justify-center rounded-full border-2 shadow-lg ${oppStyle.bg} ${oppStyle.ring} ${
+                className={`flex h-[76%] w-[76%] items-center justify-center rounded-full border-2 shadow-[0_2px_10px_rgba(0,0,0,0.65)] ${oppStyle.bg} ${oppStyle.ring} ${
                   view.phase === "PLAYING" && !isMyTurn
-                    ? "ring-2 ring-[#fff7df]/65"
+                    ? "ring-2 ring-[#fff7df]/70"
                     : ""
                 }`}
               >
-                <span className="h-[34%] w-[34%] rounded-full bg-black/35" />
+                <span className="h-[36%] w-[36%] rounded-full bg-black/40" />
               </div>
             </m.div>
 

@@ -6,8 +6,10 @@ import {
   ABC_PROMPTS,
   ABC_PROMPT_BY_ID,
   getAbcTurnDurationMs,
+  getDisplayWordForPrompt,
   getValidEntriesForPrompt,
   matchAbcAnswer,
+  matchesPromptRule,
   normalizeAbcWord,
 } from "@arcade-hub/shared";
 import { Abc5DasarEngine, type Abc5DasarState } from "./Abc5DasarEngine.ts";
@@ -173,6 +175,68 @@ describe("ABC 5 Dasar dictionary & multi-rule matching", () => {
       typoCorrected: true,
     });
   });
+
+  it("displays the rule-matching alias form instead of a non-matching canonical word", () => {
+    const buahD = ABC_PROMPT_BY_ID.get("buah_sayur-starts-D")!;
+    expect(matchAbcAnswer(buahD, "Buah Naga")).toEqual({
+      ok: false,
+      reason: "RULE_MISMATCH",
+    });
+    expect(matchAbcAnswer(buahD, "Dragon Fruit")).toMatchObject({
+      ok: true,
+      canonical: "Dragon Fruit",
+      canonicalKey: "buah naga",
+      typoCorrected: false,
+    });
+    expect(matchAbcAnswer(buahD, "dragon frui")).toMatchObject({
+      ok: true,
+      canonical: "Dragon Fruit",
+      canonicalKey: "buah naga",
+      typoCorrected: true,
+    });
+
+    const hewanB = ABC_PROMPT_BY_ID.get("hewan-starts-B")!;
+    expect(matchAbcAnswer(hewanB, "Kelelawar")).toEqual({
+      ok: false,
+      reason: "RULE_MISMATCH",
+    });
+    expect(matchAbcAnswer(hewanB, "Bat")).toMatchObject({
+      ok: true,
+      canonical: "Bat",
+      canonicalKey: "kelelawar",
+      typoCorrected: false,
+    });
+
+    const bendaL = ABC_PROMPT_BY_ID.get("benda-starts-L")!;
+    expect(matchAbcAnswer(bendaL, "Tangga")).toEqual({
+      ok: false,
+      reason: "RULE_MISMATCH",
+    });
+    expect(matchAbcAnswer(bendaL, "Ladder")).toMatchObject({
+      ok: true,
+      canonical: "Ladder",
+      canonicalKey: "tangga",
+      typoCorrected: false,
+    });
+    expect(matchAbcAnswer(bendaL, "lader")).toMatchObject({
+      ok: true,
+      canonical: "Ladder",
+      canonicalKey: "tangga",
+      typoCorrected: true,
+    });
+
+    // Every valid entry across every prompt must resolve to a display word that obeys the prompt rule
+    for (const prompt of ABC_PROMPTS) {
+      for (const entry of getValidEntriesForPrompt(prompt)) {
+        const display = getDisplayWordForPrompt(entry, prompt);
+        expect(display, `${prompt.id}: missing display word for ${entry.canonical}`).not.toBeNull();
+        expect(
+          matchesPromptRule(normalizeAbcWord(display!), prompt),
+          `${prompt.id}: "${display}" (from ${entry.canonical}) violates prompt rule`
+        ).toBe(true);
+      }
+    }
+  });
 });
 
 describe("Abc5DasarEngine", () => {
@@ -290,5 +354,32 @@ describe("Abc5DasarEngine", () => {
     expect(state.lives["p1"]).toBe(0);
     expect(state.winnerId).toBe("p2");
     expect(finalRes.matchWinnerId).toBe("p2");
+  });
+
+  it("never shows non-matching canonical words in sampleUnusedWords across prompts", () => {
+    const engine = new Abc5DasarEngine();
+    for (const prompt of ABC_PROMPTS) {
+      const now = 3_000_000;
+      const base = engine.initState(["p1", "p2"], now);
+      const state: Abc5DasarState = {
+        ...base,
+        promptId: prompt.id,
+        usedPromptIds: [prompt.id],
+      };
+      const res = engine.handleAction(
+        state,
+        "p1",
+        { type: "SURRENDER_ROUND" },
+        now + 1000
+      );
+      const samples = res.newState.lastRoundSummary?.sampleUnusedWords ?? [];
+      expect(samples.length).toBeGreaterThan(0);
+      for (const word of samples) {
+        expect(
+          matchesPromptRule(normalizeAbcWord(word), prompt),
+          `${prompt.id}: sampleUnusedWords included "${word}" which breaks ${prompt.title}`
+        ).toBe(true);
+      }
+    }
   });
 });
