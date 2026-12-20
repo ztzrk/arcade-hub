@@ -6,6 +6,7 @@ import { blockableEngine } from "./BlockableEngine.ts";
 import { brankasTerkutukEngine } from "./BrankasTerkutukEngine.ts";
 import { haikyuuDraftEngine } from "./HaikyuuDraftEngine.ts";
 import { liarsDeckEngine } from "./LiarsDeckEngine.ts";
+import { memoryDuelEngine } from "./MemoryDuelEngine.ts";
 import { susun4Engine } from "./Susun4Engine.ts";
 import { tebakKarakterEngine } from "./TebakKarakterEngine.ts";
 import { tebakKataEngine } from "./TebakKataEngine.ts";
@@ -19,6 +20,7 @@ const engines = new Map<string, IGameEngine<any, any, any>>([
   [brankasTerkutukEngine.id, brankasTerkutukEngine],
   [haikyuuDraftEngine.id, haikyuuDraftEngine],
   [liarsDeckEngine.id, liarsDeckEngine],
+  [memoryDuelEngine.id, memoryDuelEngine],
   [tebakKataEngine.id, tebakKataEngine],
   [tebakKarakterEngine.id, tebakKarakterEngine],
   [susun4Engine.id, susun4Engine],

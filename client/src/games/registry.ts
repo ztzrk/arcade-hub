@@ -42,6 +42,12 @@ const LiarsDeckBoard = lazy(() =>
   }))
 );
 
+const MemoryDuelBoard = lazy(() =>
+  import("./memory-duel/MemoryDuelBoard").then((m) => ({
+    default: m.MemoryDuelBoard,
+  }))
+);
+
 const TebakKataBoard = lazy(() =>
   import("./tebak-kata/TebakKataBoard").then((m) => ({
     default: m.TebakKataBoard,
@@ -125,6 +131,15 @@ export const REGISTERED_GAMES: RegisteredGame[] = [
     minPlayers: 2,
     maxPlayers: 2,
     Component: LiarsDeckBoard,
+  },
+  {
+    id: "memory-duel",
+    name: "Memory Duel",
+    tagline:
+      "Adu ingatan 4×6 (12 pasang) — cocok dapat jalan lagi, rebut Mahkota Emas +2 poin!",
+    minPlayers: 2,
+    maxPlayers: 2,
+    Component: MemoryDuelBoard,
   },
   {
     id: "tebak-kata",

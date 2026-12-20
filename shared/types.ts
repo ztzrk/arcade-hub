@@ -9,6 +9,7 @@ export * from "./battleship.ts";
 export * from "./ularTangga.ts";
 export * from "./unoNoMercy.ts";
 export * from "./blockable.ts";
+export * from "./memoryDuel.ts";
 
 export type PlayerSeat = 0 | 1;
 
