@@ -444,7 +444,17 @@ export function JalurAngkaBoard({ onExit }: JalurAngkaBoardProps) {
 
   const handleDownloadCard = () => {
     soundManager.play("card");
-    downloadJalurResultCard(shareParams, verificationCode);
+    downloadJalurResultCard(
+      {
+        ...shareParams,
+        board: {
+          solvedPath: solvedDisplayPath,
+          walls: puzzle.walls,
+          checkpoints: puzzle.checkpoints,
+        },
+      },
+      verificationCode
+    );
   };
 
   // Precompute wall SVG lines in 0..(size*100) coordinate space

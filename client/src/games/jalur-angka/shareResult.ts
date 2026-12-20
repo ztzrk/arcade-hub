@@ -3,6 +3,12 @@ import {
   type JalurGridSize,
 } from "@arcade-hub/shared";
 
+export interface JalurBoardSnapshot {
+  solvedPath: number[];
+  walls: string[];
+  checkpoints: Record<number, number>;
+}
+
 export interface JalurShareParams {
   size: JalurGridSize;
   elapsedMs: number;
@@ -10,6 +16,7 @@ export interface JalurShareParams {
   dailyKey: string | null;
   streak: number;
   completedAt: Date;
+  board?: JalurBoardSnapshot;
 }
 
 export function buildJalurVerificationCode(params: JalurShareParams): string {
@@ -109,6 +116,144 @@ function formatJalurTimestamp(date: Date): string {
   });
 }
 
+function drawSolvedBoardSnapshot(
+  ctx: CanvasRenderingContext2D,
+  size: JalurGridSize,
+  board: JalurBoardSnapshot,
+  panelX: number,
+  panelY: number,
+  panelW: number,
+  panelH: number
+): void {
+  ctx.fillStyle = "#181915";
+  drawRoundedRect(ctx, panelX, panelY, panelW, panelH, 12);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.12)";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  ctx.fillStyle = "#9c9689";
+  ctx.font = "600 11px 'DM Sans', system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(`JALUR SELESAI (${size}×${size})`, panelX + panelW / 2, panelY + 21);
+  ctx.textAlign = "left";
+
+  const frameSize = Math.min(panelW - 28, panelH - 38);
+  const frameX = panelX + (panelW - frameSize) / 2;
+  const frameY = panelY + 30;
+
+  ctx.fillStyle = "#141714";
+  drawRoundedRect(ctx, frameX, frameY, frameSize, frameSize, 10);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.12)";
+  ctx.lineWidth = 1.25;
+  ctx.stroke();
+
+  const innerPad = 6;
+  const gridX = frameX + innerPad;
+  const gridY = frameY + innerPad;
+  const gridSize = frameSize - innerPad * 2;
+  const cell = gridSize / size;
+
+  // Grid cells
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      const cx = gridX + c * cell + 1;
+      const cy = gridY + r * cell + 1;
+      const cw = cell - 2;
+      ctx.fillStyle = "#1a241d";
+      drawRoundedRect(ctx, cx, cy, cw, cw, Math.max(2, cell * 0.08));
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.06)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
+
+  // Solved path polyline
+  if (board.solvedPath.length > 0) {
+    const grad = ctx.createLinearGradient(
+      gridX,
+      gridY,
+      gridX + gridSize,
+      gridY + gridSize
+    );
+    grad.addColorStop(0, "#d4a24c");
+    grad.addColorStop(1, "#34d399");
+
+    ctx.save();
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = Math.max(4, cell * 0.3);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    board.solvedPath.forEach((idx, i) => {
+      const r = Math.floor(idx / size);
+      const c = idx % size;
+      const px = gridX + c * cell + cell / 2;
+      const py = gridY + r * cell + cell / 2;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Walls
+  ctx.save();
+  ctx.strokeStyle = "#f3dfb8";
+  ctx.lineWidth = Math.max(2, cell * 0.1);
+  ctx.lineCap = "round";
+  for (const key of board.walls) {
+    const [aStr, bStr] = key.split("-");
+    const a = Number(aStr);
+    const b = Number(bStr);
+    const ra = Math.floor(a / size);
+    const ca = a % size;
+    const rb = Math.floor(b / size);
+    const cb = b % size;
+    ctx.beginPath();
+    if (ra === rb) {
+      const wx = gridX + Math.max(ca, cb) * cell;
+      ctx.moveTo(wx, gridY + ra * cell + cell * 0.08);
+      ctx.lineTo(wx, gridY + (ra + 1) * cell - cell * 0.08);
+    } else {
+      const wy = gridY + Math.max(ra, rb) * cell;
+      ctx.moveTo(gridX + ca * cell + cell * 0.08, wy);
+      ctx.lineTo(gridX + (ca + 1) * cell - cell * 0.08, wy);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Checkpoints
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const fontSize = Math.max(8, Math.round(cell * 0.28));
+  ctx.font = `700 ${fontSize}px 'JetBrains Mono', monospace`;
+  for (const [idxStr, num] of Object.entries(board.checkpoints)) {
+    const idx = Number(idxStr);
+    const r = Math.floor(idx / size);
+    const c = idx % size;
+    const cx = gridX + c * cell + cell / 2;
+    const cy = gridY + r * cell + cell / 2;
+    const rad = cell * 0.26;
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+    ctx.fillStyle = "#10291e";
+    ctx.fill();
+    ctx.strokeStyle = "#34d399";
+    ctx.lineWidth = Math.max(1.4, cell * 0.05);
+    ctx.stroke();
+
+    ctx.fillStyle = "#ebe5d8";
+    ctx.fillText(String(num), cx, cy + 0.5);
+  }
+  ctx.restore();
+}
+
 export function downloadJalurResultCard(
   params: JalurShareParams,
   verificationCode: string
@@ -190,11 +335,6 @@ export function downloadJalurResultCard(
   ctx.fillStyle = "#34d399";
   ctx.fillRect(64, 204, canvas.width - 128, 3);
 
-  // 4 Stats boxes
-  const boxY = 236;
-  const gap = 16;
-  const boxW = (canvas.width - 128 - gap * 3) / 4;
-  const boxH = 126;
   const boxes = [
     {
       label: "WAKTU",
@@ -214,31 +354,87 @@ export function downloadJalurResultCard(
     },
   ];
 
-  boxes.forEach((box, i) => {
-    const x = 64 + i * (boxW + gap);
-    ctx.fillStyle = "#181915";
-    drawRoundedRect(ctx, x, boxY, boxW, boxH, 10);
-    ctx.fill();
-    ctx.strokeStyle = "rgba(255,255,255,0.12)";
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+  if (params.board) {
+    // 2x2 Stats grid on the left + solved board visual on the right
+    const gridLeft = 64;
+    const gridTop = 224;
+    const gapX = 16;
+    const gapY = 14;
+    const boxW = 288;
+    const boxH = 98;
 
-    ctx.fillStyle = "#9c9689";
-    ctx.font = "600 13px 'DM Sans', system-ui, sans-serif";
-    ctx.fillText(box.label, x + 18, boxY + 34, boxW - 36);
+    boxes.forEach((box, i) => {
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const x = gridLeft + col * (boxW + gapX);
+      const y = gridTop + row * (boxH + gapY);
 
-    ctx.fillStyle = box.color;
-    fillFittedText(
+      ctx.fillStyle = "#181915";
+      drawRoundedRect(ctx, x, y, boxW, boxH, 10);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.12)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = "#9c9689";
+      ctx.font = "600 12px 'DM Sans', system-ui, sans-serif";
+      ctx.fillText(box.label, x + 18, y + 30, boxW - 36);
+
+      ctx.fillStyle = box.color;
+      fillFittedText(
+        ctx,
+        box.value,
+        x + 18,
+        y + 72,
+        boxW - 36,
+        (sz) => `700 ${sz}px 'JetBrains Mono', monospace`,
+        26,
+        15
+      );
+    });
+
+    drawSolvedBoardSnapshot(
       ctx,
-      box.value,
-      x + 18,
-      boxY + 88,
-      boxW - 36,
-      (sz) => `700 ${sz}px 'JetBrains Mono', monospace`,
-      30,
-      16
+      params.size,
+      params.board,
+      676,
+      224,
+      220,
+      210
     );
-  });
+  } else {
+    // Fallback 4 Stats boxes across full width
+    const boxY = 236;
+    const gap = 16;
+    const boxW = (canvas.width - 128 - gap * 3) / 4;
+    const boxH = 126;
+
+    boxes.forEach((box, i) => {
+      const x = 64 + i * (boxW + gap);
+      ctx.fillStyle = "#181915";
+      drawRoundedRect(ctx, x, boxY, boxW, boxH, 10);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.12)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = "#9c9689";
+      ctx.font = "600 13px 'DM Sans', system-ui, sans-serif";
+      ctx.fillText(box.label, x + 18, boxY + 34, boxW - 36);
+
+      ctx.fillStyle = box.color;
+      fillFittedText(
+        ctx,
+        box.value,
+        x + 18,
+        boxY + 88,
+        boxW - 36,
+        (sz) => `700 ${sz}px 'JetBrains Mono', monospace`,
+        30,
+        16
+      );
+    });
+  }
 
   // Footer
   const footerY = canvas.height - 62;
