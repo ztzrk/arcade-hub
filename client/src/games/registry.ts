@@ -30,6 +30,12 @@ const BrankasTerkutukBoard = lazy(() =>
   }))
 );
 
+const DotsAndBoxesBoard = lazy(() =>
+  import("./dots-and-boxes/DotsAndBoxesBoard").then((m) => ({
+    default: m.DotsAndBoxesBoard,
+  }))
+);
+
 const HaikyuuDraftBoard = lazy(() =>
   import("./haikyuu-draft/HaikyuuDraftBoard").then((m) => ({
     default: m.HaikyuuDraftBoard,
@@ -114,6 +120,15 @@ export const REGISTERED_GAMES: RegisteredGame[] = [
     minPlayers: 2,
     maxPlayers: 2,
     Component: BrankasTerkutukBoard,
+  },
+  {
+    id: "dots-and-boxes",
+    name: "Dots & Boxes",
+    tagline:
+      "Sambung titik di papan 5×5 (25 kotak, anti-seri) — tutup kotak dapat jalan lagi & panen rantai!",
+    minPlayers: 2,
+    maxPlayers: 2,
+    Component: DotsAndBoxesBoard,
   },
   {
     id: "haikyuu-draft",
