@@ -48,6 +48,12 @@ const LiarsDeckBoard = lazy(() =>
   }))
 );
 
+const MastermindBoard = lazy(() =>
+  import("./mastermind/MastermindBoard").then((m) => ({
+    default: m.MastermindBoard,
+  }))
+);
+
 const MemoryDuelBoard = lazy(() =>
   import("./memory-duel/MemoryDuelBoard").then((m) => ({
     default: m.MemoryDuelBoard,
@@ -146,6 +152,15 @@ export const REGISTERED_GAMES: RegisteredGame[] = [
     minPlayers: 2,
     maxPlayers: 2,
     Component: LiarsDeckBoard,
+  },
+  {
+    id: "mastermind",
+    name: "Mastermind 5 Warna",
+    tagline:
+      "Adu cepat pecahkan 5 warna rahasia (6 pilihan, boleh dobel) bergantian — petunjuk hanya jumlah warna yang tepat posisi!",
+    minPlayers: 2,
+    maxPlayers: 2,
+    Component: MastermindBoard,
   },
   {
     id: "memory-duel",
