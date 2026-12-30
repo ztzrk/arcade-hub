@@ -12,6 +12,7 @@ import { memoryDuelEngine } from "./MemoryDuelEngine.ts";
 import { susun4Engine } from "./Susun4Engine.ts";
 import { tebakKarakterEngine } from "./TebakKarakterEngine.ts";
 import { tebakKataEngine } from "./TebakKataEngine.ts";
+import { tepokNyamukEngine } from "./TepokNyamukEngine.ts";
 import { ularTanggaEngine } from "./UlarTanggaEngine.ts";
 import { unoNoMercyEngine } from "./UnoNoMercyEngine.ts";
 
@@ -27,6 +28,7 @@ const engines = new Map<string, IGameEngine<any, any, any>>([
   [memoryDuelEngine.id, memoryDuelEngine],
   [tebakKataEngine.id, tebakKataEngine],
   [tebakKarakterEngine.id, tebakKarakterEngine],
+  [tepokNyamukEngine.id, tepokNyamukEngine],
   [susun4Engine.id, susun4Engine],
   [ularTanggaEngine.id, ularTanggaEngine],
   [unoNoMercyEngine.id, unoNoMercyEngine],

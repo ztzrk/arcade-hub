@@ -12,6 +12,7 @@ export * from "./blockable.ts";
 export * from "./dotsAndBoxes.ts";
 export * from "./memoryDuel.ts";
 export * from "./mastermind.ts";
+export * from "./tepokNyamuk.ts";
 
 export type PlayerSeat = 0 | 1;
 

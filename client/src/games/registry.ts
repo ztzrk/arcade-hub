@@ -72,6 +72,12 @@ const TebakKarakterBoard = lazy(() =>
   }))
 );
 
+const TepokNyamukBoard = lazy(() =>
+  import("./tepok-nyamuk/TepokNyamukBoard").then((m) => ({
+    default: m.TepokNyamukBoard,
+  }))
+);
+
 const Susun4Board = lazy(() =>
   import("./susun-4/Susun4Board").then((m) => ({
     default: m.Susun4Board,
@@ -186,6 +192,15 @@ export const REGISTERED_GAMES: RegisteredGame[] = [
     minPlayers: 2,
     maxPlayers: 2,
     Component: TebakKarakterBoard,
+  },
+  {
+    id: "tepok-nyamuk",
+    name: "Tepok Nyamuk",
+    tagline:
+      "Buka kartu sambil hitung A–K: cocok langsung TEPOK! Yang telat atau salah tepok ambil semua tumpukan — habiskan kartumu duluan!",
+    minPlayers: 2,
+    maxPlayers: 2,
+    Component: TepokNyamukBoard,
   },
   {
     id: "susun-4",
