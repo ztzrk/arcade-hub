@@ -2,6 +2,7 @@ import type { GameMeta } from "@arcade-hub/shared";
 import type { IGameEngine } from "./IGameEngine.ts";
 import { abc5DasarEngine } from "./Abc5DasarEngine.ts";
 import { battleshipEngine } from "./BattleshipEngine.ts";
+import { blackjackEngine } from "./BlackjackEngine.ts";
 import { blockableEngine } from "./BlockableEngine.ts";
 import { brankasTerkutukEngine } from "./BrankasTerkutukEngine.ts";
 import { cabutJokerEngine } from "./CabutJokerEngine.ts";
@@ -20,6 +21,7 @@ import { unoNoMercyEngine } from "./UnoNoMercyEngine.ts";
 const engines = new Map<string, IGameEngine<any, any, any>>([
   [abc5DasarEngine.id, abc5DasarEngine],
   [battleshipEngine.id, battleshipEngine],
+  [blackjackEngine.id, blackjackEngine],
   [blockableEngine.id, blockableEngine],
   [brankasTerkutukEngine.id, brankasTerkutukEngine],
   [cabutJokerEngine.id, cabutJokerEngine],

@@ -14,6 +14,7 @@ export * from "./memoryDuel.ts";
 export * from "./mastermind.ts";
 export * from "./tepokNyamuk.ts";
 export * from "./cabutJoker.ts";
+export * from "./blackjack.ts";
 
 export type PlayerSeat = 0 | 1;
 

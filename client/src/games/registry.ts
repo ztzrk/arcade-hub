@@ -18,6 +18,12 @@ const BattleshipBoard = lazy(() =>
   }))
 );
 
+const BlackjackBoard = lazy(() =>
+  import("./blackjack/BlackjackBoard").then((m) => ({
+    default: m.BlackjackBoard,
+  }))
+);
+
 const BlockableBoard = lazy(() =>
   import("./blockable/BlockableBoard").then((m) => ({
     default: m.BlockableBoard,
@@ -120,6 +126,15 @@ export const REGISTERED_GAMES: RegisteredGame[] = [
     minPlayers: 2,
     maxPlayers: 2,
     Component: BattleshipBoard,
+  },
+  {
+    id: "blackjack",
+    name: "Blackjack 1v1",
+    tagline:
+      "Adu chip kejar angka 21 secara simultan (modal 500 chip, 7 ronde): Hit, Stand, & gertak lawan lewat 1 kartu tertutup!",
+    minPlayers: 2,
+    maxPlayers: 2,
+    Component: BlackjackBoard,
   },
   {
     id: "blockable",
