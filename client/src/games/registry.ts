@@ -30,6 +30,12 @@ const BrankasTerkutukBoard = lazy(() =>
   }))
 );
 
+const CabutJokerBoard = lazy(() =>
+  import("./cabut-joker/CabutJokerBoard").then((m) => ({
+    default: m.CabutJokerBoard,
+  }))
+);
+
 const DotsAndBoxesBoard = lazy(() =>
   import("./dots-and-boxes/DotsAndBoxesBoard").then((m) => ({
     default: m.DotsAndBoxesBoard,
@@ -132,6 +138,15 @@ export const REGISTERED_GAMES: RegisteredGame[] = [
     minPlayers: 2,
     maxPlayers: 2,
     Component: BrankasTerkutukBoard,
+  },
+  {
+    id: "cabut-joker",
+    name: "Cabut Joker",
+    tagline:
+      "52 kartu + 1 Joker: pasangan angka sama langsung dibuang, cabut kartu lawan bergantian — siapa tersisa pegang Joker kalah!",
+    minPlayers: 2,
+    maxPlayers: 2,
+    Component: CabutJokerBoard,
   },
   {
     id: "dots-and-boxes",
